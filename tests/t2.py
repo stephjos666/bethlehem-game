@@ -1,0 +1,40 @@
+from playwright.sync_api import sync_playwright
+import subprocess,time,json,urllib.request as U
+srv=subprocess.Popen(['node','/home/claude/game/mock.js']);time.sleep(.6)
+A='http://localhost:8123/api'
+def ctl(x):return U.urlopen('http://localhost:8123/'+x).read().decode()
+def post(o):return json.loads(U.urlopen(U.Request(A,json.dumps(o).encode())).read())
+try:
+ with sync_playwright() as p:
+  b=p.chromium.launch(); hp=b.new_page(viewport={'width':1366,'height':768})
+  hp.on('pageerror',lambda e:print('HERR',e)); hp.goto('http://localhost:8123/host.html'); hp.wait_for_timeout(500)
+  hp.screenshot(path='/tmp/h0.png')
+  hp.fill('#u2',A);hp.fill('#u3','9999');hp.click('#save');hp.wait_for_timeout(600);print('wrong pin:',hp.inner_text('#em'))
+  hp.fill('#u3','2512');hp.click('#save');hp.wait_for_timeout(600);print('dialog open:',hp.evaluate("dset.open"))
+  c=b.new_context(viewport={'width':390,'height':760},has_touch=True,is_mobile=True);pg=c.new_page();pg.on('pageerror',lambda e:print('GERR',e))
+  pg.goto('http://localhost:8123/?s='+A);pg.wait_for_timeout(900);print('menu:',pg.inner_text('#home .st'))
+  pg.click('#play');pg.fill('#who','<b>นีโน่');pg.click('#go');pg.wait_for_timeout(700);pg.touchscreen.tap(200,500);pg.wait_for_timeout(150);print('jump y',pg.evaluate('__bt.S.y>10'))
+  pg.wait_for_timeout(500);pg.screenshot(path='/tmp/g1.png')
+  pg.evaluate("__bt.finish('hit')");pg.wait_for_timeout(1300);print('practice:',pg.inner_text('#send'))
+  hp.click('#start');hp.wait_for_timeout(2600);hp.screenshot(path='/tmp/h1.png');hp.wait_for_timeout(4200)
+  names=['มิน','โบ๊ท','เซซีเลีย','ฟลุ๊ค','อันนา','เปโตร','ใบเตย','จอห์นนี่ชื่อยาวมาก','=SUM(A1)','ข้าวหอม','ปอนด์','แพรว']
+  for i,n in enumerate(names):post(dict(a='score',name=n,team=['red','yellow','green','blue'][i%4],hero=i%3,score=4200-i*283,ans='104,-108,203' if i%2 else '-108,-104,219',dist=3000,dev='d%d'%i,run='r%d'%i,sinceStart=1000,sinceEnd=100))
+  post(dict(a='score',name='มิน',team='red',hero=0,score=100,dist=9,dev='d0',run='r99',sinceStart=900,sinceEnd=50)); post(dict(a='score',name='มิน',team='red',hero=0,score=4200,dist=9,dev='d0',run='r0',sinceStart=900,sinceEnd=50))
+  pg.click('#again');pg.wait_for_timeout(900);print('counting',pg.evaluate('__bt.S.counting'),pg.inner_text('#time'))
+  pg.evaluate("__bt.S.d=1590;__bt.S.hp=2");pg.wait_for_timeout(1500);pg.screenshot(path='/tmp/q1.png');pg.evaluate("document.querySelectorAll('#qo button')[__bt.S.quiz.opt.indexOf(__bt.S.quiz.q.b)].click()");pg.wait_for_timeout(900);pg.screenshot(path='/tmp/q2.png');pg.click('#qr button');pg.wait_for_timeout(300);print('hp',pg.evaluate('__bt.S.hp'),'quiz closed',pg.is_hidden('#quiz'));pg.evaluate("__bt.S.bonus=2500;__bt.finish('hit')");pg.wait_for_timeout(1500);print('live:',pg.inner_text('#send'));pg.screenshot(path='/tmp/g2.png')
+  ctl('down');pg.click('#again');pg.wait_for_timeout(500);pg.evaluate("__bt.S.bonus=3500;__bt.finish('hit')");pg.wait_for_timeout(1500);print('down:',pg.inner_text('#send'))
+  hp.wait_for_timeout(2500);print('host down msg:',hp.inner_text('#msg'));ctl('up');pg.wait_for_timeout(8500);print('recovered:',pg.inner_text('#send'))
+  hp.click('#add');hp.fill('#a1','พี่เอก');hp.fill('#a3','2000');hp.click('#asave');hp.wait_for_timeout(200);print(hp.inner_text('#ae'));hp.click('#dadd button[value=x]')
+  hp.wait_for_timeout(3500);hp.screenshot(path='/tmp/h2.png')
+  hp.locator('#board li').nth(0).click();hp.wait_for_timeout(300);c0=hp.locator('#mem .b').count();hp.locator('#mem .b').nth(1).click();hp.locator('#mem .b').nth(1).click();hp.wait_for_timeout(1500);print('hide',c0,hp.locator('#mem .b').count());hp.click('#dmem button[value=x]')
+  # หมดเวลา: บังคับจบกลางทาง
+  pg.click('#again');pg.wait_for_timeout(600);pg.evaluate("__bt.srv.round.end=Date.now()+__bt.srv.off+400");pg.wait_for_timeout(1800);print('timeup:',pg.inner_text('#fd'))
+  hp.click('#stop');hp.click('#stop');hp.wait_for_timeout(700);print('tm:',hp.inner_text('#tm'));hp.click('#champ');hp.wait_for_timeout(7600);hp.screenshot(path='/tmp/h3.png')
+  hp.click('#wx');hp.click('#rev');hp.wait_for_timeout(300);print('rev:',hp.inner_text('#kc'));hp.click('#kn');hp.wait_for_timeout(600);hp.screenshot(path='/tmp/h4.png')
+  pg.wait_for_timeout(1500);print('after:',pg.inner_text('#send'))
+  d=json.loads(ctl('data'));print(len(d)-1,'rows',[ (r[2],r[4],r[10]) for r in d[-4:]])
+  l=b.new_context(viewport={'width':780,'height':360},has_touch=True,is_mobile=True).new_page();l.goto('http://localhost:8123/');l.wait_for_timeout(700);l.screenshot(path='/tmp/l1.png');l.click('#play');l.fill('#who','ก');l.click('#go');l.wait_for_timeout(1500);l.screenshot(path='/tmp/l2.png');l.evaluate('__bt.S.d=1590');l.wait_for_timeout(1500);l.locator('#qo button').first.click();l.wait_for_timeout(700);l.screenshot(path='/tmp/l4.png');l.evaluate("__bt.finish('hit')");l.wait_for_timeout(1300);l.screenshot(path='/tmp/l3.png')
+  s=b.new_context(viewport={'width':360,'height':600},has_touch=True,is_mobile=True).new_page();s.goto('http://localhost:8123/');s.wait_for_timeout(700);s.screenshot(path='/tmp/s1.png')
+  s.evaluate("()=>{const B=__bt,x=B.fresh(3);B.set(x);x.d=32950;x.next=34100;document.getElementById('menu').hidden=true;B.mode='run'}");s.wait_for_timeout(3000);s.screenshot(path='/tmp/s2.png')
+  b.close()
+finally: srv.kill()

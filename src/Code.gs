@@ -1,0 +1,190 @@
+/**
+ * ตามดาวไปเบธเลเฮม - ตัวเก็บคะแนนบน Google Sheet
+ * วิธีติดตั้งอยู่ในไฟล์ "คู่มือติดตั้ง.html"
+ * @OnlyCurrentDoc  (ขอสิทธิ์เฉพาะ Sheet ไฟล์นี้ไฟล์เดียว)
+ */
+
+// *** เปลี่ยนรหัสพิธีกรตรงนี้ก่อนใช้งาน ***
+const HOST_PIN = '2512';
+
+const SHEET_NAME = 'คะแนน';
+const HEAD = ['เวลา', 'รอบ', 'ชื่อ', 'ทีม', 'คะแนน', 'ระยะ (ม.)', 'ตัวละคร', 'รหัสเครื่อง', 'รหัสการวิ่ง', 'ซ่อน', 'ข้อที่ตอบ (ลบ = ผิด)'];
+const TEAM_NAMES = { red: 'แดง', yellow: 'เหลือง', green: 'เขียว', blue: 'น้ำเงิน', solo: 'เดี่ยว' };
+const GRACE = 30000; // เผื่อเวลาให้คนที่กำลังวิ่งตอนหมดเวลา (มิลลิวินาที)
+
+function doGet(e) {
+  const a = (e && e.parameter && e.parameter.a) || 'state';
+  return out_(a === 'board' ? board_() : state_());
+}
+
+function doPost(e) {
+  let q;
+  try { q = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad' }); }
+  if (q.a === 'score') return out_(score_(q));
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return out_({ ok: false, error: 'busy' });
+  try {
+    if (String(q.pin) !== HOST_PIN) return out_({ ok: false, error: 'pin' });
+    drain_(1000);
+    if (q.a === 'check') return out_(board_());
+    if (q.a === 'start') return out_(start_(q));
+    if (q.a === 'stop') return out_(stop_());
+    if (q.a === 'hide') return out_(hide_(q));
+    if (q.a === 'conf') return out_(conf_(q));
+    if (q.a === 'reset') return out_(reset_());
+    return out_({ ok: false, error: 'unknown' });
+  } finally { lock.releaseLock(); }
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function rounds_() {
+  return JSON.parse(PropertiesService.getScriptProperties().getProperty('rounds') || '[]');
+}
+function saveRounds_(r) {
+  PropertiesService.getScriptProperties().setProperty('rounds', JSON.stringify(r.slice(-60)));
+  CacheService.getScriptCache().remove('board');
+}
+function state_() {
+  const r = rounds_(), c = r[r.length - 1] || null;
+  // รอบที่ล้างกระดานแล้วถือว่าไม่มีรอบ (คะแนนยังอยู่ใน Sheet)
+  return { ok: true, now: Date.now(), round: c && !c.cleared ? c : null, conf: JSON.parse(PropertiesService.getScriptProperties().getProperty('conf') || 'null') };
+}
+// เกมที่เล่น แข่งทีมหรือเดี่ยว และชื่อทีม
+function conf_(q) {
+  const names = (Array.isArray(q.names) ? q.names : []).slice(0, 4).map(function (n, i) { return clean_(n, 14) || 'ทีม ' + (i + 1); });
+  if (names.length < 2) return { ok: false, error: 'bad' };
+  PropertiesService.getScriptProperties().setProperty('conf', JSON.stringify({ mode: q.mode === 'solo' ? 'solo' : 'team', names: names, game: q.game === 'camel' ? 'camel' : 'angel' }));
+  return board_();
+}
+// ล้างกระดาน: ปิดรอบ แล้วเริ่มนับรอบที่ 1 ใหม่ โดยไม่ลบแถวใน Sheet
+function reset_() {
+  const r = rounds_(), last = r[r.length - 1], now = Date.now();
+  if (last) { if (!last.end || last.end > now) last.end = now; last.cleared = true; saveRounds_(r); }
+  return board_();
+}
+function sheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let s = ss.getSheetByName(SHEET_NAME);
+  if (!s) { s = ss.insertSheet(SHEET_NAME); s.appendRow(HEAD); s.setFrozenRows(1); [3, 8, 9, 11].forEach(function (c) { s.getRange(1, c, s.getMaxRows(), 1).setNumberFormat('@'); }); }
+  return s;
+}
+function rows_() {
+  const s = sheet_(), n = s.getLastRow();
+  return n < 2 ? [] : s.getRange(2, 1, n - 1, HEAD.length).getValues();
+}
+// คะแนนใหม่พักไว้ใน Properties แยกช่องละการวิ่ง จึงไม่เขียนทับกัน แล้วค่อยย้ายลง Sheet เป็นชุด
+function pending_() {
+  const m = PropertiesService.getScriptProperties().getProperties();
+  return Object.keys(m).filter(function (k) { return k.indexOf('s:') === 0; }).map(function (k) { return JSON.parse(m[k]); });
+}
+function all_() {
+  const p = pending_(), rows = rows_(), seen = {};
+  rows.forEach(function (x) { seen[x[8]] = 1; });
+  return rows.concat(p.filter(function (x) { return !seen[x[8]]; }));
+}
+function drain_(max) {
+  const p = pending_().slice(0, max);
+  if (!p.length) return;
+  const s = sheet_(), seen = {};
+  rows_().forEach(function (x) { seen[x[8]] = 1; });
+  const add = p.filter(function (x) { return !seen[x[8]]; }).map(function (x) { return [new Date(x[0])].concat(x.slice(1)); });
+  if (add.length) { s.getRange(s.getLastRow() + 1, 1, add.length, HEAD.length).setValues(add); SpreadsheetApp.flush(); }
+  const store = PropertiesService.getScriptProperties();
+  p.forEach(function (x) { store.deleteProperty('s:' + x[8]); });
+}
+function start_(q) {
+  sheet_();
+  const r = rounds_(), now = Date.now(), last = r[r.length - 1];
+  if (last && (!last.end || last.end > now)) last.end = now;
+  const at = now + 5000, mins = Number(q.mins) || 0;
+  r.push({ n: last ? last.n + 1 : 1, k: last && !last.cleared ? (last.k || last.n) + 1 : 1, start: at, end: mins ? at + mins * 60000 : null });
+  saveRounds_(r);
+  return board_();
+}
+function stop_() {
+  const r = rounds_(), last = r[r.length - 1], now = Date.now();
+  if (last && (!last.end || last.end > now)) { last.end = now; saveRounds_(r); }
+  return board_();
+}
+function clean_(v, n) {
+  // กันข้อความที่ Google Sheet จะตีความเป็นสูตร
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/^[=+\-@\s]+/, '').trim().slice(0, n);
+}
+function score_(q) {
+  const now = Date.now();
+  const began = now - Math.max(0, Number(q.sinceStart) || 0), ended = now - Math.max(0, Number(q.sinceEnd) || 0);
+  const r = rounds_().filter(function (x) { return began >= x.start - 3000 && ended <= (x.end || Infinity) + GRACE; }).pop();
+  if (!r) return { ok: true, counted: false, now: now, round: state_().round };
+  const name = clean_(q.name, 16) || 'ไม่ระบุชื่อ', team = TEAM_NAMES[q.team] ? q.team : 'red';
+  const pts = Math.max(0, Math.min(999999, Math.round(Number(q.score) || 0)));
+  const run = clean_(q.run, 40), dev = clean_(q.dev, 40);
+  let all = all_();
+  if (!all.some(function (x) { return String(x[8]) === run; })) {
+    const row = [new Date(), r.n, name, team, pts, Math.round(Number(q.dist) || 0), Number(q.hero) || 0, dev, run, '', 'q' + String(q.ans || '').replace(/[^\d,\-]/g, '').slice(0, 300)];
+    row[0] = now;
+    PropertiesService.getScriptProperties().setProperty('s:' + run, JSON.stringify(row));
+    all.push(row);
+    CacheService.getScriptCache().remove('board');
+  }
+  const list = best_(all, r.n), k = dev + '|' + name + '|' + team;
+  let rank = 0;
+  list.forEach(function (x, i) { if (x.key === k) rank = i + 1; });
+  return { ok: true, counted: true, rank: rank, of: list.length, now: now, round: state_().round };
+}
+function best_(all, n) {
+  const m = {};
+  all.forEach(function (x) {
+    if (Number(x[1]) !== n || x[9]) return;
+    const key = x[7] + '|' + x[2] + '|' + x[3];
+    if (!m[key] || x[4] > m[key].score) m[key] = { key: key, name: String(x[2]), team: x[3], score: Number(x[4]), dist: Number(x[5]), hero: Number(x[6]) };
+  });
+  return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.score - a.score; });
+}
+function board_() {
+  const c = CacheService.getScriptCache(), hit = c.get('board');
+  const st = state_();
+  let b;
+  if (hit) b = JSON.parse(hit);
+  else {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(50)) { try { drain_(20); } finally { lock.releaseLock(); } }
+    const all = st.round ? all_() : [];
+    b = { entries: st.round ? best_(all, st.round.n).slice(0, 300) : [], quiz: st.round ? quiz_(all, st.round.n) : {} };
+    const s = JSON.stringify(b);
+    if (s.length < 90000) c.put('board', s, 4);
+  }
+  st.entries = b.entries;
+  st.quiz = b.quiz;
+  return st;
+}
+function hide_(q) {
+  const r = rounds_(), cur = r[r.length - 1];
+  if (cur) rows_().forEach(function (x, i) {
+    if (Number(x[1]) === cur.n && x[7] + '|' + x[2] + '|' + x[3] === q.key) sheet_().getRange(i + 2, 10).setValue('ซ่อน');
+  });
+  SpreadsheetApp.flush();
+  CacheService.getScriptCache().remove('board');
+  return board_();
+}
+// นับว่าแต่ละข้อมีคนตอบกี่ครั้ง ผิดกี่ครั้ง ในรอบนี้
+function quiz_(all, n) {
+  const m = {};
+  all.forEach(function (x) {
+    if (Number(x[1]) !== n) return;
+    String(x[10] || '').replace(/^q/, '').split(',').forEach(function (v) {
+      const k = Number(v); if (!k) return;
+      const id = Math.abs(k); m[id] = m[id] || [0, 0]; m[id][0]++; if (k < 0) m[id][1]++;
+    });
+  });
+  return m;
+}
+
+// ล้างคะแนนและรอบทั้งหมด เรียกได้จากปุ่ม "เรียกใช้" ในหน้านี้เท่านั้น
+function clearAll() {
+  const s = sheet_(), n = s.getLastRow();
+  if (n > 1) s.getRange(2, 1, n - 1, HEAD.length).clearContent();
+  PropertiesService.getScriptProperties().deleteAllProperties();
+  CacheService.getScriptCache().remove('board');
+}
