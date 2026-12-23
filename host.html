@@ -53,8 +53,10 @@ h1{font:400 clamp(26px,3.3vw,56px)/1.35 Chonburi,serif;margin:0;white-space:nowr
 #home #ctl select{padding:0 .7em}
 #cara{display:none;position:fixed;left:0;bottom:0;width:100%;height:22vh;pointer-events:none}
 body[data-v=home] :is(#cara){display:block}body[data-v=home] #home{display:grid}
-body[data-v=home] :is(#app>header,#board,aside,.g1,.g2,#add,#bk),body[data-v=live] :is(#ctl,.g2,#bk),body[data-v=end] .g1{display:none}
+body[data-v=home] :is(#app>header,#board,aside,.g1,.g2,#add,#bk,#hm),body[data-v=live] :is(#ctl,.g2,#bk,#hm),body[data-v=end] .g1{display:none}
 body[data-v=home] footer{grid-row:3}
+#tabs{display:flex}#tabs button{border:0;background:none;border-radius:12px;height:clamp(40px,5.4vh,60px);padding:0 1.1em;font-size:clamp(16px,1.35vw,26px);color:#d6d2ff;white-space:nowrap}#tabs button[aria-pressed=true]{background:#4a45a6;color:#fff;font-weight:600}#tabs small{color:#ffd257;font-size:.78em;margin-left:.5em}
+header .l{display:flex;align-items:center;gap:1.6vw}body:not([data-v=home]) .g0,body.away #ctl,body.away .g3 .nb{display:none}
 #md{display:flex;align-items:center;gap:14px;margin-bottom:2vh}
 #gm{width:max-content;margin-bottom:1.4vh}.sg{display:flex;background:#17154a;border-radius:16px;padding:5px}
 #home .sg button{border:0;background:none;border-radius:12px;height:clamp(44px,6vh,66px);padding:0 1.2em;font-size:clamp(17px,1.5vw,28px);color:#d6d2ff}
@@ -123,13 +125,14 @@ dialog small{display:block;font-size:14px;opacity:.82}
 <canvas id="sky"></canvas><canvas id="cara"></canvas>
 <div id="app">
   <section id="home"><div><h2><span>ตามดาว</span><span>ไปเบธเลเฮม</span></h2><p>สแกน QR ใส่ชื่อเล่น แล้วซ้อมรอได้เลย</p><div class="sg" id="gm"><button data-g="angel">ทูตสวรรค์นำข่าวดี</button><button data-g="camel">ตามดาวไปเบธเลเฮม</button></div><div id="md"><div class="sg"><button data-m="team">แข่งเป็นทีม</button><button data-m="solo">แข่งเดี่ยว</button></div><button class="b q" id="tn">ตั้งชื่อทีม</button></div></div></section>
-  <header><h1>ตามดาวไปเบธเลเฮม</h1><div class="ck"><span id="rd"></span><div id="tm" aria-live="off"></div></div></header>
+  <header><div class="l"><h1>ตามดาวไปเบธเลเฮม</h1><div class="sg" id="tabs" hidden></div></div><div class="ck"><span id="rd"></span><div id="tm" aria-live="off"></div></div></header>
   <ol id="board" class="pn"><div id="none"></div></ol>
   <aside>
     <div id="qr"></div>
     <p class="nt">คะแนนทีมรวมจาก 5 คนแรกของทีม<br>กดที่ทีมเพื่อดูรายชื่อ</p>
   </aside>
   <footer>
+    <div class="g0"><button class="b" data-see="angel">ดูคะแนนเกมทูตสวรรค์</button><button class="b" data-see="camel">ดูคะแนนเกมอูฐ</button></div>
     <div class="g1"><button class="b" id="stop">ปิดรับคะแนน</button></div>
     <div class="g2">
       <button class="b y" id="champ">ประกาศแชมป์</button>
@@ -140,7 +143,8 @@ dialog small{display:block;font-size:14px;opacity:.82}
       <button class="b" id="start">เริ่มแข่ง</button>
     </div>
     <div class="g3">
-      <button class="b" id="bk">ล้างกระดาน กลับหน้าหลัก</button>
+      <button class="b nb" id="hm">กลับหน้าหลัก</button>
+      <button class="b q nb" id="bk">ล้างกระดานเกมนี้</button>
       <button class="b q" id="add">พิมพ์คะแนนเอง</button>
       <button class="b q" id="full">เต็มจอ</button>
       <button class="b q" id="conf">ตั้งค่า</button>
@@ -2519,6 +2523,8 @@ function setRule(c) {
   if (JSON.stringify([c.mode, c.names, c.game || 'angel']) === JSON.stringify([RULE.mode, RULE.names, RULE.game])) return false;
   RULE.game = c.game === 'camel' ? 'camel' : 'angel'; RULE.mode = c.mode === 'solo' ? 'solo' : 'team'; RULE.names = c.names.slice(0, 4); RULE.names.forEach((n, i) => TEAMS[i].name = n); return true;
 }
+/* วาดของอีกเกมชั่วคราว แล้วคืนค่าเดิม */
+function withRule(v, fn) { const o = { game: RULE.game, mode: RULE.mode, names: RULE.names }; if (v) setRule(v); try { fn(); } finally { if (v) setRule(o); } }
 const colorOf = (team, hero) => solo() || team === 'solo' ? LABEL[unpack(hero).cloth] : teamOf(team).c;
 const teamOf = id => TEAMS.find(t => t.id === id) || TEAMS[0];
 const GOAL_M = 3300; // ระยะทางถึงเบธเลเฮม (เมตร)
@@ -2699,11 +2705,31 @@ const msg = t => { $('msg').textContent = t || ''; };
 async function call(body, api = cfg.api) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 30000), t0 = Date.now();
   try {
-    const r = await fetch(api + (body ? '' : '?a=board'), body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal });
+    const r = await fetch(api + (body ? '' : '?a=board' + (peek ? '&g=' + peek : '')), body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal });
     const j = await r.json(); if (j.now) off = j.now - (t0 + Date.now()) / 2; return j;
   } finally { clearTimeout(t); }
 }
-function take(j) { round = j.round; if (j.conf) setRule(j.conf); entries = j.entries || []; stat = j.quiz || {}; render(); }
+/* แต่ละเกมมีกระดานของตัวเอง: peek = เกมที่กดดู, atHome = อยู่หน้าหลักโดยไม่ล้างคะแนน */
+let peek = null, atHome = false, cur = null, boards = {}, shown = '', hconf = null;
+const on = r => !!r && (!r.end || r.end > now());
+function take(j) {
+  if (j.conf) hconf = j.conf; cur = j.round; boards = j.boards || {}; if (on(cur)) atHome = false;
+  if (peek && !j.view) { peek = null; atHome = !on(cur); }
+  const v = atHome ? null : j.view || (j.round && { round: j.round, ...j.conf }); round = v ? v.round : null;
+  if (v) setRule(v); else if (j.conf) setRule(j.conf);
+  entries = v ? j.entries || [] : []; stat = v ? j.quiz || {} : {};
+  const s = round ? RULE.game + round.n : ''; if (s !== shown) { shown = s; for (const r of rows.values()) r.li.remove(); rows.clear(); if ($('dmem').open) $('dmem').close(); }
+  render();
+}
+async function see(g) {
+  peek = g; atHome = false; const v = ++ver; msg('กำลังเปิดกระดาน');
+  try { const j = await call(); if (v === ver && j.ok) { take(j); msg(''); } } catch (e) { msg('เปิดกระดานไม่ได้ ลองกดใหม่อีกครั้ง'); }
+}
+function tabs() {
+  const l = Object.keys(GAMES).filter(g => boards[g]); $('tabs').hidden = l.length < 2; document.body.classList.toggle('away', on(cur) && !!round && cur.n !== round.n);
+  $('tabs').replaceChildren(...l.map(g => { const b = document.createElement('button'); b.textContent = g === 'angel' ? 'ทูตสวรรค์' : 'อูฐ'; if (on(boards[g])) { const s = document.createElement('small'); s.textContent = 'กำลังแข่ง'; b.append(s); } b.setAttribute('aria-pressed', g === RULE.game); b.onclick = () => g !== RULE.game && see(g); return b; }));
+  document.querySelectorAll('[data-see]').forEach(b => b.hidden = !boards[b.dataset.see]);
+}
 let ver = 0;
 async function poll() {
   if (cfg.api && !busy) { const v = ver; try { const j = await call(); if (v === ver && j.ok) take(j); if (!okNet) msg(''); okNet = true; } catch (e) { okNet = false; msg('ติดต่อ Google Sheet ไม่ได้ กำลังลองใหม่ (คะแนนบนจอเป็นของล่าสุด)'); } }
@@ -2711,7 +2737,7 @@ async function poll() {
 }
 async function admin(body) {
   ver++; busy = true; msg('กำลังส่งคำสั่ง');
-  try { const j = await call({ ...body, pin: cfg.pin }); if (!j.ok) throw j.error; take(j); msg(''); return true; }
+  try { const j = await call({ g: peek || undefined, ...body, pin: cfg.pin }); if (!j.ok) throw j.error; take(j); msg(''); return true; }
   catch (e) { msg(e === 'pin' ? 'รหัสพิธีกรไม่ถูกต้อง แก้ได้ที่ตั้งค่า' : 'ส่งคำสั่งไม่สำเร็จ ลองกดใหม่อีกครั้ง'); return false; }
   finally { busy = false; }
 }
@@ -2733,7 +2759,7 @@ function show() {
   $('start').textContent = v === 'home' ? 'เริ่มแข่ง' : 'แข่งรอบต่อไป'; $('start').classList.toggle('y', v === 'home'); $('cara').width = 0;
 }
 function render() {
-  show(); document.body.classList.toggle('solo', solo());
+  show(); tabs(); document.body.classList.toggle('solo', solo());
   document.querySelectorAll('#gm button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === RULE.game)); [...document.querySelector('#home h2').children].forEach((e, i) => e.textContent = GAMES[RULE.game][i]); document.querySelector('#app>header h1').textContent = GAMES[RULE.game].join('');
   document.querySelectorAll('#md .sg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === RULE.mode));
   const l = all(), tm = !solo(), top = !round ? [] : tm ? teamRank(l) : l.slice(0, 10), step = tm ? 100 / Math.max(2, top.length) : 10, best = Math.max(1, top[0] ? top[0].score : 1), seen = new Set();
@@ -2767,7 +2793,7 @@ function members(id) {
   if (!$('dmem').open) $('dmem').showModal();
 }
 function hide(e) {
-  if (e.manual) { manual = manual.filter(x => x.key !== e.key); set('manual', manual); render(); } else admin({ a: 'hide', key: e.key });
+  if (e.manual) { manual = manual.filter(x => x.key !== e.key); set('manual', manual); render(); } else admin({ a: 'hide', key: e.key, g: RULE.game });
 }
 function twice(b, t, fn, need = () => true) { const o = b.textContent; let h = 0; b.onclick = () => { if (!need() || h) { clearTimeout(h); h = 0; b.textContent = o; fn(); } else { b.textContent = t; h = setTimeout(() => { h = 0; b.textContent = o; }, 3000); } }; }
 
@@ -2794,11 +2820,13 @@ setInterval(clock, 200);
 /* ---------- ปุ่ม ---------- */
 $('start').onclick = async () => {
   beep(660, .1); const m = Number($('mins').value);
-  if (cfg.api) return admin({ a: 'start', mins: m });
+  if (cfg.api) { peek = null; return admin({ a: 'start', mins: m, game: RULE.game, mode: RULE.mode, names: RULE.names }); }
   const s = Date.now() + 5000; const n = get('ln', 0) + 1; set('ln', n); round = local = { n, k: local ? (local.k || local.n) + 1 : 1, start: s, end: m ? s + m * 60000 : null }; set('local', local); render();
 };
+$('hm').onclick = () => { if (isLive()) return; peek = null; atHome = true; round = null; if (cfg.api) take({ round: cur, boards, conf: hconf }); else render(); };
+document.querySelectorAll('[data-see]').forEach(b => b.onclick = () => see(b.dataset.see));
 twice($('bk'), 'กดอีกครั้งเพื่อล้างกระดาน', () => {
-  if (isLive()) return; if (cfg.api) return admin({ a: 'reset' });
+  if (isLive()) return; if (cfg.api) { const g = RULE.game; peek = null; atHome = true; return admin({ a: 'reset', g }); }
   round = local = null; set('local', null); render();
 });
 /* แข่งทีมหรือเดี่ยว และชื่อทีม */

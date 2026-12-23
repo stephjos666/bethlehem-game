@@ -30,6 +30,8 @@ function setRule(c) {
   if (JSON.stringify([c.mode, c.names, c.game || 'angel']) === JSON.stringify([RULE.mode, RULE.names, RULE.game])) return false;
   RULE.game = c.game === 'camel' ? 'camel' : 'angel'; RULE.mode = c.mode === 'solo' ? 'solo' : 'team'; RULE.names = c.names.slice(0, 4); RULE.names.forEach((n, i) => TEAMS[i].name = n); return true;
 }
+/* วาดของอีกเกมชั่วคราว แล้วคืนค่าเดิม */
+function withRule(v, fn) { const o = { game: RULE.game, mode: RULE.mode, names: RULE.names }; if (v) setRule(v); try { fn(); } finally { if (v) setRule(o); } }
 const colorOf = (team, hero) => solo() || team === 'solo' ? LABEL[unpack(hero).cloth] : teamOf(team).c;
 const teamOf = id => TEAMS.find(t => t.id === id) || TEAMS[0];
 const GOAL_M = 3300; // ระยะทางถึงเบธเลเฮม (เมตร)

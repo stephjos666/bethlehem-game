@@ -124,6 +124,7 @@ h1 span{display:block}
 #log b{display:block;font-weight:600;font-size:16px;color:#ffe3a0}
 #rank{position:fixed;inset:0;background:rgba(12,11,46,.72);display:flex;padding:16px 16px 70px;z-index:3}
 #rank header{background:#312d78;color:#fff6e0}#rank header span:last-child{font-variant-numeric:tabular-nums;color:#ffd257}
+#rg{display:flex;gap:6px;padding:10px 14px 0}#rg button{flex:1;height:44px;border:0;border-radius:12px;background:#ece3c6;color:#3a3270;font:inherit}#rg button[aria-pressed=true]{background:#4a45a6;color:#fff;font-weight:600}
 #rank .in{text-align:left;padding:12px 14px;min-height:180px}
 #rank footer{grid-template-columns:1fr}
 #rb{display:block;background:none;border:0;padding:0 0 8px;height:44px;color:#d6d2ff;text-decoration:underline;text-underline-offset:4px;font-size:15px}#rb[hidden]{display:none}
@@ -275,6 +276,7 @@ body.angel #hud .r2{display:none}
 <div id="rank" role="dialog" aria-label="อันดับ" hidden>
   <div class="card">
     <header><span></span><span></span></header>
+    <div id="rg" hidden><button data-g="angel">ทูตสวรรค์</button><button data-g="camel">อูฐ</button></div>
     <div class="in"><button id="rb" hidden>กลับไปดูทุกทีม</button><p id="rs"></p><ol id="rl"></ol><p id="rn"></p></div>
     <div id="rme" hidden></div>
     <footer><button class="go" id="rx">ปิด</button></footer>
@@ -849,8 +851,11 @@ function rankRow(el, e, k) {
   el.style.setProperty('--c', colorOf(e.team, e.hero)); const c = document.createElement('canvas'), mk = (n, t) => { const x = document.createElement('span'); x.className = n; x.textContent = t; return x; };
   c.width = 132; c.height = 126; const g = c.getContext('2d'); g.translate(56, 124); g.scale(1.02, 1.02); drawHero(g, { phase: .8, team: e.team, hero: e.hero }); el.replaceChildren(mk('k', k), c, mk('n', e.name), mk('p', e.score.toLocaleString('en-US'))); return el;
 }
-function rankShow(err) {
-  const hd = $('rank').querySelector('header').children, l = rankD ? rankD.entries || [] : [], r = srv.round;
+let rankG = null; // เกมที่กดดู แต่ละเกมมีกระดานของตัวเอง
+function rankShow(err) { const v = rankD && rankD.view; withRule(v, () => rankDraw(err, v)); }
+function rankDraw(err, vw) {
+  const hd = $('rank').querySelector('header').children, l = rankD ? rankD.entries || [] : [], r = rankD && 'view' in rankD ? vw && vw.round : srv.round, bs = rankD && rankD.boards || {}, left = () => r.end ? r.end - now() : Infinity, live = () => left() > 0;
+  $('rg').hidden = !(bs.angel && bs.camel); [...$('rg').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.g === RULE.game));
   hd[0].textContent = r ? 'อันดับ รอบที่ ' + (r.k || r.n) : 'อันดับ'; hd[1].textContent = r ? live() ? left() < Infinity ? 'เหลือ ' + mmss(left()) : 'กำลังแข่ง' : 'จบรอบแล้ว' : '';
   $('rn').textContent = !srv.url ? 'หน้าตัวอย่างนี้ไม่ได้ต่อกับจอคะแนน' : l.length ? '' : err ? 'ยังดึงอันดับไม่ได้ กำลังลองใหม่' : !rankD ? 'กำลังดึงอันดับ' : r ? 'ยังไม่มีใครส่งคะแนนในรอบนี้' : 'ยังไม่เริ่มแข่ง อันดับจะขึ้นเมื่อพิธีกรเริ่มรอบ';
   const team = solo() ? null : liveTeams().find(t => t.id === rankTeam), rl = $('rl'); $('rb').hidden = !team; $('rme').hidden = true; $('rs').textContent = '';
@@ -869,11 +874,12 @@ function rankShow(err) {
   if (mine >= 5) { $('rme').hidden = false; rankRow($('rme'), p[mine], ranks[mine]); }
 }
 async function rankLoad() {
-  clearTimeout(rankT); if ($('rank').hidden || !srv.url) return; let bad = false;
-  if (!document.hidden) try { const j = await call(null, 'board'); if (!j.ok) throw 0; rankD = j; } catch (e) { bad = true; }
+  clearTimeout(rankT); if ($('rank').hidden || !srv.url) return; let bad = false; const g = rankG || RULE.game;
+  if (!document.hidden) try { const j = await call(null, 'board&g=' + g); if (!j.ok) throw 0; if (g === (rankG || RULE.game)) rankD = j; } catch (e) { bad = true; }
   if ($('rank').hidden) return; rankShow(bad); clearTimeout(rankT); rankT = setTimeout(rankLoad, 6000 + Math.random() * 2000);
 }
-$('rankb').onclick = $('rank2').onclick = () => { rankTeam = null; $('rank').hidden = false; rankShow(); $('rank').querySelector('.in').scrollTop = 0; rankLoad(); };
+$('rankb').onclick = $('rank2').onclick = () => { rankTeam = rankG = null; $('rank').hidden = false; rankShow(); $('rank').querySelector('.in').scrollTop = 0; rankLoad(); };
+[...$('rg').children].forEach(b => b.onclick = () => { rankG = b.dataset.g; rankTeam = null; [...$('rg').children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('rs').textContent = 'กำลังดึงอันดับ'; rankLoad(); });
 $('rb').onclick = () => { rankTeam = null; rankShow(); };
 $('rx').onclick = () => { $('rank').hidden = true; clearTimeout(rankT); };
 /* ---------- ข้อความตามเกม ---------- */
