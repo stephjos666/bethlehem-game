@@ -7,7 +7,7 @@
 // *** เปลี่ยนรหัสพิธีกรตรงนี้ก่อนใช้งาน ***
 const HOST_PIN = '2512';
 
-const SHEET_NAME = 'คะแนน';
+const TABS = { camel: 'คะแนน', angel: 'คะแนน ทูตสวรรค์' }; // แยกแท็บตามเกม
 const HEAD = ['เวลา', 'รอบ', 'ชื่อ', 'ทีม', 'คะแนน', 'ระยะ (ม.)', 'ตัวละคร', 'รหัสเครื่อง', 'รหัสการวิ่ง', 'ซ่อน', 'ข้อที่ตอบ (ลบ = ผิด)'];
 const TEAM_NAMES = { red: 'แดง', yellow: 'เหลือง', green: 'เขียว', blue: 'น้ำเงิน', solo: 'เดี่ยว' };
 const GRACE = 30000; // เผื่อเวลาให้คนที่กำลังวิ่งตอนหมดเวลา (มิลลิวินาที)
@@ -56,6 +56,7 @@ function conf_(q) {
   const names = (Array.isArray(q.names) ? q.names : []).slice(0, 4).map(function (n, i) { return clean_(n, 14) || 'ทีม ' + (i + 1); });
   if (names.length < 2) return { ok: false, error: 'bad' };
   PropertiesService.getScriptProperties().setProperty('conf', JSON.stringify({ mode: q.mode === 'solo' ? 'solo' : 'team', names: names, game: q.game === 'camel' ? 'camel' : 'angel' }));
+  sheet_(q.game === 'camel' ? 'camel' : 'angel');
   return board_();
 }
 // ล้างกระดาน: ปิดรอบ แล้วเริ่มนับรอบที่ 1 ใหม่ โดยไม่ลบแถวใน Sheet
@@ -64,14 +65,18 @@ function reset_() {
   if (last) { if (!last.end || last.end > now) last.end = now; last.cleared = true; saveRounds_(r); }
   return board_();
 }
-function sheet_() {
+function sheet_(game) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let s = ss.getSheetByName(SHEET_NAME);
-  if (!s) { s = ss.insertSheet(SHEET_NAME); s.appendRow(HEAD); s.setFrozenRows(1); [3, 8, 9, 11].forEach(function (c) { s.getRange(1, c, s.getMaxRows(), 1).setNumberFormat('@'); }); }
+  let s = ss.getSheetByName(TABS[game]);
+  if (!s) { s = ss.insertSheet(TABS[game]); s.appendRow(HEAD.map(function (h, i) { return i === 5 && game === 'angel' ? 'ด่านที่ผ่าน' : h; })); s.setFrozenRows(1); [3, 8, 9, 11].forEach(function (c) { s.getRange(1, c, s.getMaxRows(), 1).setNumberFormat('@'); }); }
   return s;
 }
-function rows_() {
-  const s = sheet_(), n = s.getLastRow();
+// รอบที่ n เป็นของเกมไหน (รอบเก่าก่อนมีเกมทูตสวรรค์นับเป็นเกมอูฐ)
+function games_() {
+  const m = {}; rounds_().forEach(function (r) { m[r.n] = r.game === 'angel' ? 'angel' : 'camel'; }); return m;
+}
+function rows_(game) {
+  const s = sheet_(game), n = s.getLastRow();
   return n < 2 ? [] : s.getRange(2, 1, n - 1, HEAD.length).getValues();
 }
 // คะแนนใหม่พักไว้ใน Properties แยกช่องละการวิ่ง จึงไม่เขียนทับกัน แล้วค่อยย้ายลง Sheet เป็นชุด
@@ -79,27 +84,32 @@ function pending_() {
   const m = PropertiesService.getScriptProperties().getProperties();
   return Object.keys(m).filter(function (k) { return k.indexOf('s:') === 0; }).map(function (k) { return JSON.parse(m[k]); });
 }
-function all_() {
-  const p = pending_(), rows = rows_(), seen = {};
+function all_(game) {
+  const m = games_(), p = pending_().filter(function (x) { return (m[x[1]] || 'camel') === game; }), rows = rows_(game), seen = {};
   rows.forEach(function (x) { seen[x[8]] = 1; });
   return rows.concat(p.filter(function (x) { return !seen[x[8]]; }));
 }
 function drain_(max) {
   const p = pending_().slice(0, max);
   if (!p.length) return;
-  const s = sheet_(), seen = {};
-  rows_().forEach(function (x) { seen[x[8]] = 1; });
-  const add = p.filter(function (x) { return !seen[x[8]]; }).map(function (x) { return [new Date(x[0])].concat(x.slice(1)); });
-  if (add.length) { s.getRange(s.getLastRow() + 1, 1, add.length, HEAD.length).setValues(add); SpreadsheetApp.flush(); }
+  const m = games_();
+  Object.keys(TABS).forEach(function (game) {
+    const mine = p.filter(function (x) { return (m[x[1]] || 'camel') === game; }), seen = {};
+    if (!mine.length) return;
+    rows_(game).forEach(function (x) { seen[x[8]] = 1; });
+    const s = sheet_(game), add = mine.filter(function (x) { return !seen[x[8]]; }).map(function (x) { return [new Date(x[0])].concat(x.slice(1)); });
+    if (add.length) { s.getRange(s.getLastRow() + 1, 1, add.length, HEAD.length).setValues(add); SpreadsheetApp.flush(); }
+  });
   const store = PropertiesService.getScriptProperties();
   p.forEach(function (x) { store.deleteProperty('s:' + x[8]); });
 }
 function start_(q) {
-  sheet_();
+  const c = JSON.parse(PropertiesService.getScriptProperties().getProperty('conf') || '{}'), game = c.game === 'camel' ? 'camel' : 'angel';
+  sheet_(game);
   const r = rounds_(), now = Date.now(), last = r[r.length - 1];
   if (last && (!last.end || last.end > now)) last.end = now;
   const at = now + 5000, mins = Number(q.mins) || 0;
-  r.push({ n: last ? last.n + 1 : 1, k: last && !last.cleared ? (last.k || last.n) + 1 : 1, start: at, end: mins ? at + mins * 60000 : null });
+  r.push({ n: last ? last.n + 1 : 1, k: last && !last.cleared ? (last.k || last.n) + 1 : 1, game: game, start: at, end: mins ? at + mins * 60000 : null });
   saveRounds_(r);
   return board_();
 }
@@ -120,7 +130,8 @@ function score_(q) {
   const name = clean_(q.name, 16) || 'ไม่ระบุชื่อ', team = TEAM_NAMES[q.team] ? q.team : 'red';
   const pts = Math.max(0, Math.min(999999, Math.round(Number(q.score) || 0)));
   const run = clean_(q.run, 40), dev = clean_(q.dev, 40);
-  let all = all_();
+  const game = r.game === 'angel' ? 'angel' : 'camel';
+  let all = all_(game);
   if (!all.some(function (x) { return String(x[8]) === run; })) {
     const row = [new Date(), r.n, name, team, pts, Math.round(Number(q.dist) || 0), Number(q.hero) || 0, dev, run, '', 'q' + String(q.ans || '').replace(/[^\d,\-]/g, '').slice(0, 300)];
     row[0] = now;
@@ -150,7 +161,7 @@ function board_() {
   else {
     const lock = LockService.getScriptLock();
     if (lock.tryLock(50)) { try { drain_(20); } finally { lock.releaseLock(); } }
-    const all = st.round ? all_() : [];
+    const all = st.round ? all_(st.round.game === 'angel' ? 'angel' : 'camel') : [];
     b = { entries: st.round ? best_(all, st.round.n).slice(0, 300) : [], quiz: st.round ? quiz_(all, st.round.n) : {} };
     const s = JSON.stringify(b);
     if (s.length < 90000) c.put('board', s, 4);
@@ -161,8 +172,9 @@ function board_() {
 }
 function hide_(q) {
   const r = rounds_(), cur = r[r.length - 1];
-  if (cur) rows_().forEach(function (x, i) {
-    if (Number(x[1]) === cur.n && x[7] + '|' + x[2] + '|' + x[3] === q.key) sheet_().getRange(i + 2, 10).setValue('ซ่อน');
+  const game = cur && cur.game === 'angel' ? 'angel' : 'camel';
+  if (cur) rows_(game).forEach(function (x, i) {
+    if (Number(x[1]) === cur.n && x[7] + '|' + x[2] + '|' + x[3] === q.key) sheet_(game).getRange(i + 2, 10).setValue('ซ่อน');
   });
   SpreadsheetApp.flush();
   CacheService.getScriptCache().remove('board');
@@ -183,8 +195,7 @@ function quiz_(all, n) {
 
 // ล้างคะแนนและรอบทั้งหมด เรียกได้จากปุ่ม "เรียกใช้" ในหน้านี้เท่านั้น
 function clearAll() {
-  const s = sheet_(), n = s.getLastRow();
-  if (n > 1) s.getRange(2, 1, n - 1, HEAD.length).clearContent();
+  Object.keys(TABS).forEach(function (game) { const s = sheet_(game), n = s.getLastRow(); if (n > 1) s.getRange(2, 1, n - 1, HEAD.length).clearContent(); });
   PropertiesService.getScriptProperties().deleteAllProperties();
   CacheService.getScriptCache().remove('board');
 }
