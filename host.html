@@ -27,7 +27,7 @@ h1{font:400 clamp(26px,3.3vw,56px)/1.35 Chonburi,serif;margin:0;white-space:nowr
 #tm.hot{color:#ff8f7d}
 #tm.t{font-size:clamp(24px,2.8vw,48px)}
 .pn{background:rgba(35,32,92,.72);border-radius:22px}
-#board{position:relative;margin:0;padding:0;list-style:none;overflow:hidden}
+#board{position:relative;margin:0;padding:0;list-style:none;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#5a55a8 transparent}
 #board li{position:absolute;left:1.2vw;right:1.6vw;height:10%;display:grid;grid-template-columns:2em minmax(0,7.5em) minmax(0,1fr) 4.2em;align-items:center;gap:.6em;font-size:clamp(16px,1.9vw,34px);transition:top .8s cubic-bezier(.3,.9,.3,1),opacity .4s;border-bottom:1px solid rgba(255,246,224,.12)}
 #board li.last{border-color:transparent}
 #board .rk{font-family:Chonburi,serif;text-align:center}
@@ -62,7 +62,7 @@ header .l{display:flex;align-items:center;gap:1.6vw}body:not([data-v=home]) .g0,
 #home .sg button{border:0;background:none;border-radius:12px;height:clamp(44px,6vh,66px);padding:0 1.2em;font-size:clamp(17px,1.5vw,28px);color:#d6d2ff}
 #home .sg button[aria-pressed=true]{background:#4a45a6;color:#fff;font-weight:600}
 #md #tn{font-size:clamp(16px,1.35vw,24px);height:clamp(44px,6vh,66px);text-decoration:underline;text-underline-offset:5px}
-body.solo #tn,body.solo .nt{display:none}
+
 #board li.tm{cursor:pointer;grid-template-columns:1.6em minmax(0,9em) minmax(0,1fr) 4.6em;font-size:clamp(20px,2.7vw,48px)}
 #board li.tm:hover{background:rgba(255,246,224,.07)}#board li.tm:focus-visible{outline-offset:-4px}
 #board li.tm .nm{flex-wrap:wrap;gap:0 .4em;align-content:center}#board li.tm .nm span{max-width:calc(100% - 1.2em)}
@@ -78,6 +78,7 @@ aside{display:flex;flex-direction:column;gap:1.8vh}
 #qr{background:#fff;border-radius:22px;padding:14px;color:#1b1650;text-align:center;font-weight:600;font-size:clamp(17px,1.5vw,26px)}
 #qr svg{display:block;width:100%;max-height:52vh;margin:auto}
 #qr p{margin:4px 0 0}
+body.solo #tn{display:none}
 .nt{font-size:clamp(15px,1.25vw,22px);margin:0;color:#d6d2ff;text-align:center}
 footer{grid-column:1/-1;display:flex;gap:8px 28px;align-items:center;flex-wrap:wrap;min-height:44px;padding-right:200px;transition:opacity .3s}
 body.idle footer{opacity:0}
@@ -2719,7 +2720,7 @@ function take(j) {
   const v = atHome ? null : j.view || (j.round && { round: j.round, ...j.conf }); round = v ? v.round : null; if (v && v.game) peek = v.game;
   if (v) setRule(v); else if (j.conf) setRule({ ...j.conf, game: pickG === 'both' ? j.conf.game : pickG });
   entries = v ? j.entries || [] : []; stat = v ? j.quiz || {} : {};
-  const s = round ? RULE.game + round.n : ''; if (s !== shown) { shown = s; for (const r of rows.values()) r.li.remove(); rows.clear(); if ($('dmem').open) $('dmem').close(); }
+  const s = round ? RULE.game + round.n : ''; if (s !== shown) { shown = s; for (const r of rows.values()) r.li.remove(); rows.clear(); $('board').scrollTop = 0; if ($('dmem').open) $('dmem').close(); }
   render();
 }
 const todo = () => (pickG === 'both' ? ['angel', 'camel'] : [pickG]).filter(g => !on(boards[g])); // เกมที่ยังไม่ได้เปิดรับ
@@ -2764,7 +2765,8 @@ function render() {
   show(); tabs(); document.body.classList.toggle('solo', solo());
   document.querySelectorAll('#gm button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === (cfg.api ? pickG : RULE.game))); document.querySelector('#gm [data-g=both]').hidden = !cfg.api; [...document.querySelector('#home h2').children].forEach((e, i) => e.textContent = (cfg.api && pickG === 'both' ? ['เกม', 'คริสต์มาส'] : GAMES[RULE.game])[i]); document.querySelector('#app>header h1').textContent = GAMES[RULE.game].join('');
   document.querySelectorAll('#md .sg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === RULE.mode));
-  const l = all(), tm = !solo(), top = !round ? [] : tm ? teamRank(l) : l.slice(0, 10), step = tm ? 100 / Math.max(2, top.length) : 10, best = Math.max(1, top[0] ? top[0].score : 1), seen = new Set();
+  const l = all(), tm = !solo(), top = !round ? [] : tm ? teamRank(l) : l, step = tm ? 100 / Math.max(2, top.length) : 10, best = Math.max(1, top[0] ? top[0].score : 1), seen = new Set();
+  const nt = document.querySelector('.nt'); if (tm) nt.innerHTML = 'คะแนนทีมรวมจาก 5 คนแรกของทีม<br>กดที่ทีมเพื่อดูรายชื่อ'; else nt.innerHTML = l.length ? 'ผู้เล่นทั้งหมด ' + l.length + ' คน' + (l.length > 10 ? '<br>เลื่อนกระดานดูได้ทุกอันดับ' : '') : '';
   $('none').textContent = l.length || tm ? '' : 'ยังไม่มีคะแนนในรอบนี้';
   top.forEach((e, i) => {
     seen.add(e.key); let r = rows.get(e.key);
@@ -2775,7 +2777,7 @@ function render() {
       if (e.m) { x.remove(); li.className = 'tm'; li.tabIndex = 0; li.setAttribute('role', 'button'); li.querySelector('.nm').append(document.createElement('small')); li.onclick = () => members(r.e.team); li.onkeydown = v => { if (v.key === 'Enter') members(r.e.team); }; }
       else twice(x, 'กดอีกครั้งเพื่อซ่อน', () => hide(r.e));
     }
-    r.e = e; r.li.classList.toggle('last', i === (tm ? top.length - 1 : 9)); r.li.style.top = i * step + '%'; r.li.style.height = step + '%'; if (e.m) r.li.querySelector('small').textContent = e.m.length + ' คน'; r.li.style.setProperty('--c', colorOf(e.team, e.hero));
+    r.e = e; r.li.classList.toggle('last', i === top.length - 1 && (tm || i >= 9)); r.i = i; r.n = tm ? 0 : 1; r.li.style.top = i * step + '%'; r.li.style.height = step + '%'; if (e.m) r.li.querySelector('small').textContent = e.m.length + ' คน'; r.li.style.setProperty('--c', colorOf(e.team, e.hero));
     r.li.querySelector('.rk').textContent = e.rank; r.li.querySelector('.nm span').textContent = e.name; r.li.querySelector('.pt').textContent = fmt(e.score);
     const f = Math.min(1, e.score / best); r.c.style.left = 'calc((100% - ' + (r.c.offsetWidth || 60) + 'px) * ' + f.toFixed(4) + ')';
   });
@@ -2933,6 +2935,13 @@ function paint(c, t) {
   g.fillStyle = '#3a2560'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w + 20; x += 20) g.lineTo(x, h - h * .07 - Math.sin(x / w * 7) * h * .03); g.lineTo(w, h); g.fill(); return g;
 }
 paint(sky); addEventListener('resize', () => { paint(sky); render(); });
+// คนเกิน 10: เลื่อนกระดานเองทีละหน้า แล้ววนกลับอันดับ 1 ถ้ามีคนขยับเมาส์หรือเลื่อนเองจะหยุดรอ 20 วินาที
+let hold = 0;
+['wheel', 'pointerdown', 'pointermove', 'touchmove'].forEach(k => $('board').addEventListener(k, () => hold = Date.now() + 20000, { passive: true }));
+setInterval(() => {
+  const b = $('board'), max = b.scrollHeight - b.clientHeight; if (view === 'home' || max < 4 || Date.now() < hold || document.hidden) return;
+  b.scrollTo({ top: b.scrollTop >= max - 4 ? 0 : Math.min(max, b.scrollTop + b.clientHeight * .9), behavior: 'smooth' });
+}, 7000);
 let last = 0;
 requestAnimationFrame(function loop(ts) {
   requestAnimationFrame(loop); if (ts - last < 45) return; const dt = Math.min(.1, (ts - last) / 1000); last = ts;
@@ -2948,7 +2957,8 @@ requestAnimationFrame(function loop(ts) {
     return;
   }
   const go = isLive();
-  for (const r of rows.values()) { if (r.d && !go) continue; r.d = !go; const g = r.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 168, 150); g.translate(70, 148); g.scale(1.27, 1.27); drawHero(g, { phase: go ? ts / 170 + r.k : .8, team: r.e.team, hero: r.e.hero }); }
+  const bd = $('board'), sc = bd.scrollTop / (bd.clientHeight / 10 || 1);
+  for (const r of rows.values()) { if (r.n && (r.i + 1 < sc || r.i > sc + 11)) { r.d = 0; continue; } if (r.d && !go) continue; r.d = !go; const g = r.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 168, 150); g.translate(70, 148); g.scale(1.27, 1.27); drawHero(g, { phase: go ? ts / 170 + r.k : .8, team: r.e.team, hero: r.e.hero }); }
 });
 qr(); render(); poll(); wake(); if (!get('cfg', null)) openSet();
 }
