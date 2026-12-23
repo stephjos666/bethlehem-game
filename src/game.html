@@ -24,6 +24,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display
 #btns{display:flex;gap:8px;justify-content:flex-end;pointer-events:auto}
 .ic{width:44px;height:44px;border-radius:50%;border:0;background:rgba(15,14,52,.55);display:grid;place-items:center;padding:0}
 .ic svg{width:22px;height:22px;fill:none;stroke:#fff6e0;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 15px 0 11px;border:0;border-radius:22px;background:rgba(15,14,52,.62);color:#b9b4ec;font:inherit;font-size:15px}.mbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.mbtn[aria-pressed=true]{color:#ffd257}#mhome{position:absolute;right:12px;top:max(10px,env(safe-area-inset-top));z-index:2;pointer-events:auto}
 #hud .r2{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;height:32px;margin-top:6px}
 #hearts{display:flex;gap:3px}
 #hearts svg{width:24px;height:22px;display:block}
@@ -192,6 +193,7 @@ body.angel #hud .r2{display:none}
 @media (orientation:landscape) and (max-height:380px){:root{--pw:56vw}#qo{grid-auto-flow:column;grid-auto-columns:1fr}#quiz h2{margin:4px 0 6px}#qo button{font-size:15px;line-height:1.3}#qr p{margin-top:6px;font-size:14px}#qr .go{height:40px;margin-top:6px}#quiz .w{line-height:20px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (orientation:landscape) and (max-height:500px){#story{padding:8px}#story .card{max-width:720px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto 1fr auto}#story header{grid-column:2;border-radius:0}#story .in{display:contents}#sc2{grid-column:1;grid-row:1/4;height:auto;align-self:center}#sbar{display:none}#std{grid-column:2;grid-row:2;align-self:center;font-size:17px}#srf{display:none}#story footer{grid-column:2;grid-row:3;padding:10px 12px 12px}}
+@media (orientation:landscape) and (max-height:500px){#mhome{right:auto;left:12px}}
 #snav[hidden]{display:none}
 </style>
 </head>
@@ -216,6 +218,7 @@ body.angel #hud .r2{display:none}
 <div id="ban" aria-live="polite"><h2></h2><p></p></div>
 
 <div id="menu">
+  <button class="mbtn" id="mhome" aria-label="เปิดหรือปิดเพลง"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span></span></button>
   <h1><span></span><span></span></h1>
   <div class="sheet home" id="home">
     <div class="who" id="card" hidden><canvas width="150" height="150"></canvas><div><b></b><span></span></div><button class="b2" id="edit">เปลี่ยน</button></div>
@@ -238,7 +241,7 @@ body.angel #hud .r2{display:none}
     <div class="two dn"><button class="b2" id="rand">สุ่ม</button><button class="go" id="dok">เสร็จแล้ว</button></div>
   </div>
   <div class="sheet" id="how" hidden>
-    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 20</small></h2>
+    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 21</small></h2>
     <ul id="hl"></ul>
     <button class="go dn" id="hok">เข้าใจแล้ว</button>
   </div>
@@ -296,7 +299,8 @@ body.angel #hud .r2{display:none}
     <footer><div id="snav"><button class="b2" id="sprev">ตอนก่อน</button><button class="b2" id="sagain">ดูซ้ำ</button><button class="b2" id="snext">ตอนต่อไป</button></div><button class="go" id="sgo"></button></footer>
   </div>
 </div>
-<div id="pause" hidden><h2>พักก่อน</h2><button class="go" id="res" style="padding:0 40px">เล่นต่อ</button></div>
+<div id="pause" hidden><h2>พักก่อน</h2><button class="mbtn" aria-label="เปิดหรือปิดเพลง"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span></span></button>
+    <button class="go" id="res" style="padding:0 40px">เล่นต่อ</button></div>
 
 <script src="questions.js"></script>
 <script>
@@ -388,17 +392,17 @@ function sent(j) {
 }
 
 /* ================= เสียง ================= */
-let ac = null, out = null, muted = store.get('mute', false), mus = null;
+let ac = null, out = null, muted = store.get('mute', false), mus = null, mout = null, musicOn = store.get('music', true); // mout = ช่องเสียงของเพลงอย่างเดียว
 function audio() {
-  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; out.connect(ac.destination); }
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; out.connect(ac.destination); mout = ac.createGain(); mout.gain.value = musicOn ? 1 : 0; mout.connect(out); }
   if (ac.state !== 'running') ac.resume().catch(() => {});
 }
-function tone(f, t, d, type, vol, to) {
+function tone(f, t, d, type, vol, to, bus) {
   if (!ac) return;
   const o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .02);
+  o.connect(g); g.connect(bus || out); o.start(t); o.stop(t + d + .02);
 }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const sfx = {
@@ -433,23 +437,52 @@ const SONGS = [
     b: bass('C3 F2 D3 G2 E3 A2 G2 C3 C3 G2 D3 G2 C3 G2 G2 C3') },
 ];
 const SILENT = { name: 'Silent Night', q: .26, bl: 6, up: 0, once: true, n: parse('G4 3 A4 1 G4 2 E4 6 G4 3 A4 1 G4 2 E4 6'), b: bass('C3 C3 C3 C3') };
+/* เพลงหน้าหลัก แต่งขึ้นใหม่สำหรับเกมนี้: ป๊อปคริสต์มาสช้าๆ เปียโนนำ มีเบสกับกระดิ่ง  R = หยุด  หนึ่งห้อง = 8 หน่วย */
+const POP = { name: 'คืนนี้มีดาว', pop: true, q: .28,
+  c: ['A#2 F3 A3 D4', 'C3 G3 A#3 E4', 'A2 E3 G3 C4', 'D3 F3 A3 C4', 'G2 F3 A#3 D4', 'C3 E3 A#3 D4', 'F2 F3 A3 C4', 'F2 E3 A3 C4', 'D3 F3 A3 D4', 'A#2 F3 A#3 D4', 'F2 F3 A3 C4', 'C3 E3 G3 C4', 'D3 F3 A3 D4', 'A#2 F3 A3 D4', 'G2 F3 A#3 D4', 'C3 E3 A#3 C4'].map(bass),
+  m: ['R 1 F4 1 A4 1 D5 2 C5 1 A4 2', 'G4 3 E4 1 G4 2 C5 2', 'R 1 E4 1 A4 1 C5 2 A4 1 G4 2', 'F4 4 R 2 D4 1 F4 1', 'G4 2 A4 1 A#4 2 D5 1 C5 2', 'A#4 1 A4 1 G4 2 E4 2 G4 2', 'A4 3 G4 1 F4 4', 'R 4 C5 1 D5 1 E5 2', 'F5 2 E5 1 D5 2 A4 3', 'D5 2 C5 1 A#4 2 F4 3', 'A4 1 C5 1 F5 2 E5 1 C5 3', 'D5 2 C5 2 G4 4', 'F5 2 E5 1 D5 2 F5 3', 'G5 2 F5 1 D5 2 C5 3', 'A#4 1 C5 1 D5 2 C5 1 A#4 1 G4 2', 'A4 1 G4 1 E4 2 C4 2 E4 2'].map(x => { const a = x.split(' '), l = []; for (let i = 0; i < a.length; i += 2) l.push([a[i] === 'R' ? 0 : NOTE(a[i]), +a[i + 1]]); return l; }) };
+let pw = null, nb = null;
+function piano(m, t, l, v) { // เสียงเปียโน: เคาะเร็ว แล้วค่อยๆ จาง โน้ตสูงจางเร็วกว่า
+  if (!pw) pw = ac.createPeriodicWave(new Float32Array(8), new Float32Array([0, 1, .42, .2, .13, .05, .04, .02]));
+  const o = ac.createOscillator(), e = ac.createGain(), d = Math.max(.5, Math.min(2.6, l * 1.5) * (1.25 - (m - 40) / 90)); o.setPeriodicWave(pw); o.frequency.value = hz(m); o.detune.value = Math.sin(m * 7) * 4;
+  e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(v, t + .006); e.gain.exponentialRampToValueAtTime(v * .38, t + .16); e.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(e); e.connect(mout); o.start(t); o.stop(t + d + .02);
+}
+function sleigh(t, v) { // กระดิ่งเลื่อน
+  if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * .12, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(); n.buffer = nb; f.type = 'bandpass'; f.frequency.value = 7800; f.Q.value = 2.2; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0004, t + .1); n.connect(f); f.connect(e); e.connect(mout); n.start(t);
+}
+function popBar(S, i, t) {
+  const q = S.q, c = S.c[i % 16], hi = i % 32 >= 16; let x = t;
+  for (const [m, l] of S.m[i % 16]) { if (m) { piano(m, x, l * q * 1.3, .31); if (hi) tone(hz(m + 12), x, l * q, 'sine', .03, 0, mout); } x += l * q; }
+  [[0, 2], [3, 1], [4, 2], [6, 1]].forEach(([u, l], k) => tone(hz(c[0]), t + u * q, l * q * 1.1, 'triangle', k ? .17 : .24, 0, mout));
+  [0, 3, 6].forEach((u, k) => c.slice(1).forEach((m, j) => piano(m, t + u * q + j * .012, q * 2.4, k ? .085 : .105)));
+  for (let u = 0; u < 8; u++) sleigh(t + u * q, u % 4 === 2 ? .2 : u % 2 ? .045 : .08);
+}
 function song(S) { if (!ac) { mus = null; return; } const t = ac.currentTime + .12; mus = { S, i: 0, t, bi: 0, bt: t + S.up * S.q }; }
 setInterval(() => {
-  if (!mus || !ac || ac.state !== 'running' || mode === 'pause') return;
+  if (!mus || !ac || ac.state !== 'running' || mode === 'pause' || document.hidden) return;
   const S = mus.S, end = ac.currentTime + .35;
+  if (S.pop) { if (mus.t < ac.currentTime - .05) mus.t = ac.currentTime + .08; while (mus.t < end) { popBar(S, mus.i++, mus.t); mus.t += 8 * S.q; } return; }
   if (mus.t < ac.currentTime - .5) { const d = ac.currentTime + .1 - mus.t; mus.t += d; mus.bt += d; }
   while (mus.t < end) {
     if (mus.i >= S.n.length) { if (S.once) { mus = null; return; } mus.i = 0; }
-    const [m, l] = S.n[mus.i++]; tone(hz(m), mus.t, l * S.q * 1.25, 'triangle', .15); tone(hz(m + 12), mus.t, l * S.q * .8, 'sine', .035); mus.t += l * S.q;
+    const [m, l] = S.n[mus.i++]; tone(hz(m), mus.t, l * S.q * 1.25, 'triangle', .15, 0, mout); tone(hz(m + 12), mus.t, l * S.q * .8, 'sine', .035, 0, mout); mus.t += l * S.q;
   }
   while (mus.bt < end) {
-    const b = S.b[mus.bi++ % S.b.length], u = S.q, bell = (at, m) => { tone(hz(m), mus.bt + at * u, u * 1.6, 'sine', .035); };
-    tone(hz(b), mus.bt, u * 3, 'triangle', .17); bell(2, b + 19); bell(2, b + 24); if (S.bl === 6) { bell(4, b + 19); bell(4, b + 24); }
+    const b = S.b[mus.bi++ % S.b.length], u = S.q, bell = (at, m) => { tone(hz(m), mus.bt + at * u, u * 1.6, 'sine', .035, 0, mout); };
+    tone(hz(b), mus.bt, u * 3, 'triangle', .17, 0, mout); bell(2, b + 19); bell(2, b + 24); if (S.bl === 6) { bell(4, b + 19); bell(4, b + 24); }
     mus.bt += S.bl * u;
   }
 }, 90);
-function drawMute() { $('mute').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>' + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 9a4 4 0 010 6"/>') + '</svg>'; }
+function drawMute() { document.querySelectorAll('.mbtn').forEach(b => { b.setAttribute('aria-pressed', musicOn && !muted); b.lastElementChild.textContent = musicOn && !muted ? 'เพลง เปิด' : 'เพลง ปิด'; }); $('mute').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/>' + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 9a4 4 0 010 6"/>') + '</svg>'; }
 $('mute').onclick = () => { muted = !muted; store.set('mute', muted); audio(); if (out) out.gain.value = muted ? 0 : .8; drawMute(); };
+// ปุ่มเปิดปิดเพลง ปิดเฉพาะเพลง เสียงเกมยังอยู่ (ถ้าปิดเสียงทั้งหมดไว้ การเปิดเพลงจะเปิดเสียงให้ด้วย)
+const hear = () => musicOn && !muted;
+function setMusic(on) { musicOn = on; if (on) muted = false; store.set('music', musicOn); store.set('mute', muted); audio(); if (ac) { out.gain.value = muted ? 0 : .8; mout.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .04); } if (on) homeSong(); drawMute(); }
+function homeSong() { if (ac && (mode === 'menu' || mode === 'over') && !(mus && mus.S === POP)) song(POP); }
+document.querySelectorAll('.mbtn').forEach(b => b.onclick = e => { e.stopPropagation(); setMusic(!hear()); });
+// เบราว์เซอร์ให้เล่นเสียงได้หลังแตะจอครั้งแรกเท่านั้น
+['pointerup', 'keyup'].forEach(k => addEventListener(k, e => { if (mode === 'menu' && !(e.target.closest && e.target.closest('.mbtn'))) { audio(); homeSong(); } }));
 drawMute();
 
 /* ================= โลกของเกม ================= */
@@ -593,7 +626,7 @@ function step(dt) {
     if (S.y <= 0) { S.y = 0; S.vy = 0; S.jumps = 0; S.land = .12; if (S.buf > 0) { S.buf = 0; jump(); } }
   }
   const m = S.d / 10, st = stageAt(m);
-  if (st > S.stage) { S.stage = st; if (st < 4) song(SONGS[st]); banner(STAGES[st].name, STAGES[st].sub); }
+  if (st > S.stage) { S.stage = st; if (st < 4) song(SONGS[st - 1]); banner(STAGES[st].name, STAGES[st].sub); }
   if (!S.arrived && S.d >= GOAL) {
     S.arrived = true; S.arr = 6.8; S.bonus += 500; S.star = 0; pop('+500', CX + 30, 150, '#ffd257'); banner('ถึงเบธเลเฮมแล้ว', 'โหราจารย์ถวายทองคำ กำยาน และมดยอบแด่พระกุมาร (มัทธิว 2:11)', 6400); song(SILENT);
   }
@@ -849,7 +882,7 @@ function begin() {
   S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv; S.rn = lv ? srv.round.n : 0; S.cut = null; S.sn = 0; S.snew = [];
   document.body.classList.toggle('angel', isAngel()); if (isAngel()) { S.a = aFresh(); S.mk = 3; }
   mode = 'run'; size(); acc = 0; lastSc = -1; $('gq').hidden = true; $('menu').hidden = $('over').hidden = $('quiz').hidden = true; $('hud').hidden = false; hud(); slots(); hudFast();
-  song(SONGS[0]); if (S.a) { aGen(); banner('แตะเพื่อบิน', 'แตะถี่ๆ ลอดช่องให้ได้ ชนครั้งเดียวจบ', 6e5); } else { gen(); banner(STAGES[0].name, 'แตะกลางจอเพื่อกระโดด แตะซ้ำเพื่อกระโดดสองชั้น', 3200); }
+  if (!(mus && mus.S === POP)) song(POP); if (S.a) { aGen(); banner('แตะเพื่อบิน', 'แตะถี่ๆ ลอดช่องให้ได้ ชนครั้งเดียวจบ', 6e5); } else { gen(); banner(STAGES[0].name, 'แตะกลางจอเพื่อกระโดด แตะซ้ำเพื่อกระโดดสองชั้น', 3200); }
   if (!S.a || Date.now() - lastPoll > 15000) poll();
 }
 // พิธีกรปิดรับกลางคัน: ส่งคะแนนที่ทำได้ถึงตอนนั้น แล้วเล่นต่อได้โดยไม่นับ
@@ -885,7 +918,7 @@ function finish(why) {
   $('vs').textContent = pts > best && best ? 'ทำลายสถิติเดิมของตัวเองที่ ' + best.toLocaleString('en-US') : best ? 'สถิติของคุณ ' + best.toLocaleString('en-US') : '';
   $('send').hidden = true; $('nx').textContent = (S.snew.length ? 'เปิดเรื่องใหม่: ' + S.snew.join(', ') + ' ' : '') + (got < ST.length ? 'เรื่องต่อไปเปิดเมื่อได้ ' : 'ดูครบ ' + ST.length + ' ตอนแล้ว ฉายซ้ำเมื่อได้ ') + goalAt(S.snew.length ? 0 : got < ST.length ? S.sn : 0).toLocaleString('en-US') + ' คะแนน';
   if (srv.url) submit(pts, dist, Date.now());
-  setTimeout(() => { if (mode === 'over') { $('over').hidden = false; $('hud').hidden = true; } }, S.a ? 650 : 900);
+  setTimeout(() => { if (mode === 'over') { homeSong(); $('over').hidden = false; $('hud').hidden = true; } }, S.a ? 650 : 900);
 }
 function pause(on) {
   if (on && mode === 'run') { mode = 'pause'; $('pause').hidden = false; }
@@ -995,7 +1028,7 @@ setInterval(status, 1000); status(); if (queue.length) flush();
 // ห่างกันไม่เท่ากันในแต่ละเครื่อง เพื่อไม่ให้ทุกเครื่องถามพร้อมกัน
 if (srv.url) { poll(); (function loop() { setTimeout(() => { poll(); loop(); }, (mode === 'run' ? 22000 : 9000) + Math.random() * 5000); })(); }
 requestAnimationFrame(frame);
-/*DEV*/window.__bt = { toon, story, goalAt, aTap, aStep, aSpd, aC, A_OPEN, size, get VW() { return VW; }, get CX() { return CX; }, SONGS, SILENT, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, step, jump, answer, leave, qPos, begin, finish, draw, tick, speed, srv, fresh, set(s) { S = s; } };
+/*DEV*/window.__bt = { POP, popBar, get mus() { return mus; }, get mg() { return mout && mout.gain.value; }, offline(sec) { const k = [ac, out, mout]; ac = new OfflineAudioContext(1, 44100 * sec, 44100); out = ac.createGain(); out.gain.value = .8; out.connect(ac.destination); mout = ac.createGain(); mout.connect(out); pw = nb = null; for (let i = 0; i * 2.24 < sec; i++) popBar(POP, i, i * 2.24); const o = ac; [ac, out, mout] = k; pw = nb = null; return o.startRendering(); }, toon, story, goalAt, aTap, aStep, aSpd, aC, A_OPEN, size, get VW() { return VW; }, get CX() { return CX; }, SONGS, SILENT, get S() { return S; }, get mode() { return mode; }, set mode(v) { mode = v; }, step, jump, answer, leave, qPos, begin, finish, draw, tick, speed, srv, fresh, set(s) { S = s; } };
 }
 </script>
 </body>
