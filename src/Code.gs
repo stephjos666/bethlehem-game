@@ -28,7 +28,8 @@ function doPost(e) {
     drain_(1000);
     if (q.a === 'check') return out_(board_(q.g));
     if (q.a === 'start') return out_(start_(q));
-    if (q.a === 'stop') return out_(stop_());
+    if (q.a === 'stop') return out_(stop_(q));
+    if (q.a === 'resume') return out_(resume_(q));
     if (q.a === 'hide') return out_(hide_(q));
     if (q.a === 'conf') return out_(conf_(q));
     if (q.a === 'reset') return out_(reset_(q));
@@ -58,15 +59,15 @@ function state_() {
   // รอบที่ล้างกระดานแล้วถือว่าไม่มีรอบ (คะแนนยังอยู่ใน Sheet)
   const conf = JSON.parse(PropertiesService.getScriptProperties().getProperty('conf') || 'null'), boards = {};
   if (conf && !conf.game && c && !c.cleared) conf.game = gameOf_(c);
-  Object.keys(TABS).forEach(function (g) { const x = lastOf_(r, g); if (x && !x.cleared) boards[g] = { n: x.n, k: x.k || x.n, start: x.start, end: x.end }; });
+  Object.keys(TABS).forEach(function (g) { const x = lastOf_(r, g); if (x && !x.cleared) boards[g] = { n: x.n, k: x.k || x.n, start: x.start, end: x.end, mode: x.mode, names: x.names }; });
   return { ok: true, now: Date.now(), round: c && !c.cleared ? c : null, conf: conf, boards: boards };
 }
 // เกมที่เล่น แข่งทีมหรือเดี่ยว และชื่อทีม
 function conf_(q) {
   const names = (Array.isArray(q.names) ? q.names : []).slice(0, 4).map(function (n, i) { return clean_(n, 14) || 'ทีม ' + (i + 1); });
   if (names.length < 2) return { ok: false, error: 'bad' };
-  PropertiesService.getScriptProperties().setProperty('conf', JSON.stringify({ mode: q.mode === 'solo' ? 'solo' : 'team', names: names, game: q.game === 'camel' ? 'camel' : 'angel' }));
-  sheet_(q.game === 'camel' ? 'camel' : 'angel');
+  PropertiesService.getScriptProperties().setProperty('conf', JSON.stringify({ mode: q.mode === 'solo' ? 'solo' : 'team', names: names, game: q.game === 'camel' || q.game === 'both' ? q.game : 'angel' }));
+  Object.keys(TABS).forEach(function (g) { if (q.game === g || q.game === 'both') sheet_(g); });
   return board_();
 }
 // ล้างกระดานของเกมเดียว: ปิดรอบ แล้วเริ่มนับรอบที่ 1 ใหม่ โดยไม่ลบแถวใน Sheet
@@ -85,6 +86,7 @@ function sheet_(game) {
 function games_() {
   const m = {}; rounds_().forEach(function (r) { m[r.n] = r.game === 'angel' ? 'angel' : 'camel'; }); return m;
 }
+function on_(r, now) { return !!r && (!r.end || r.end > now); }
 function rows_(game) {
   const s = sheet_(game), n = s.getLastRow();
   return n < 2 ? [] : s.getRange(2, 1, n - 1, HEAD.length).getValues();
@@ -113,21 +115,34 @@ function drain_(max) {
   const store = PropertiesService.getScriptProperties();
   p.forEach(function (x) { store.deleteProperty('s:' + x[8]); });
 }
+// เปิดรับคะแนน: แต่ละเกมเปิดแยกกันได้ game = 'both' คือเปิดทั้งสองเกม (เกมที่เปิดอยู่แล้วไม่แตะ)
 function start_(q) {
   if (q.names) { const x = conf_(q); if (!x.ok) return x; }
-  const c = JSON.parse(PropertiesService.getScriptProperties().getProperty('conf') || '{}'), game = c.game === 'camel' ? 'camel' : 'angel';
-  sheet_(game);
-  const r = rounds_(), now = Date.now(), last = r[r.length - 1], prev = lastOf_(r, game);
-  if (last && (!last.end || last.end > now)) last.end = now;
-  const at = now + 5000, mins = Number(q.mins) || 0;
-  r.push({ n: last ? last.n + 1 : 1, k: prev && !prev.cleared ? (prev.k || prev.n) + 1 : 1, game: game, mode: c.mode === 'solo' ? 'solo' : 'team', names: c.names, start: at, end: mins ? at + mins * 60000 : null });
+  const c = JSON.parse(PropertiesService.getScriptProperties().getProperty('conf') || '{}'), want = q.game || c.game, now = Date.now(), mins = Number(q.mins) || 0;
+  const r = rounds_();
+  (want === 'both' ? Object.keys(TABS) : [want === 'camel' ? 'camel' : 'angel']).forEach(function (game) {
+    const prev = lastOf_(r, game), at = mins ? now + 5000 : now;
+    if (on_(prev, now)) { if (want === 'both' && !prev.cleared) return; prev.end = now; }
+    // เปิดจากหน้าหลัก: ถ้ามีกระดานเดิมแบบเดียวกันอยู่ ให้เปิดรับต่อ คะแนนบนจอไม่หาย
+    else if (q.keep && prev && !prev.cleared && !mins && (!prev.mode || prev.mode === c.mode)) { prev.end = null; prev.names = c.names; return; }
+    sheet_(game);
+    r.push({ n: r.length ? r[r.length - 1].n + 1 : 1, k: prev && !prev.cleared ? (prev.k || prev.n) + 1 : 1, game: game, mode: c.mode === 'solo' ? 'solo' : 'team', names: c.names, start: at, end: mins ? at + mins * 60000 : null });
+  });
   saveRounds_(r);
-  return board_();
+  return board_(q.g);
 }
-function stop_() {
-  const r = rounds_(), last = r[r.length - 1], now = Date.now();
-  if (last && (!last.end || last.end > now)) { last.end = now; saveRounds_(r); }
-  return board_();
+// ปิดรับคะแนนเกมเดียว หรือทุกเกมถ้าไม่ระบุ
+function stop_(q) {
+  const r = rounds_(), now = Date.now();
+  Object.keys(TABS).forEach(function (g) { const x = lastOf_(r, g); if ((!TABS[q.g] || q.all || q.g === g) && on_(x, now)) x.end = now; });
+  saveRounds_(r);
+  return board_(q.g);
+}
+// เปิดรับคะแนนรอบเดิมต่อ คะแนนเดิมยังอยู่
+function resume_(q) {
+  const r = rounds_(), x = TABS[q.g] ? lastOf_(r, q.g) : null;
+  if (x && !x.cleared) { x.end = null; saveRounds_(r); }
+  return board_(q.g);
 }
 function clean_(v, n) {
   // กันข้อความที่ Google Sheet จะตีความเป็นสูตร
@@ -136,8 +151,9 @@ function clean_(v, n) {
 function score_(q) {
   const now = Date.now();
   const began = now - Math.max(0, Number(q.sinceStart) || 0), ended = now - Math.max(0, Number(q.sinceEnd) || 0);
-  const r = rounds_().filter(function (x) { return began >= x.start - 3000 && ended <= (x.end || Infinity) + GRACE; }).pop();
-  if (!r) return { ok: true, counted: false, now: now, round: state_().round };
+  const r = rounds_().filter(function (x) { return (!TABS[q.game] || gameOf_(x) === q.game) && began >= x.start - 3000 && ended <= (x.end || Infinity) + GRACE; }).pop();
+  const st = state_();
+  if (!r) { st.counted = false; return st; }
   const name = clean_(q.name, 16) || 'ไม่ระบุชื่อ', team = TEAM_NAMES[q.team] ? q.team : 'red';
   const pts = Math.max(0, Math.min(999999, Math.round(Number(q.score) || 0)));
   const run = clean_(q.run, 40), dev = clean_(q.dev, 40);
@@ -153,7 +169,8 @@ function score_(q) {
   const list = best_(all, r.n), k = dev + '|' + name + '|' + team;
   let rank = 0;
   list.forEach(function (x, i) { if (x.key === k) rank = i + 1; });
-  return { ok: true, counted: true, rank: rank, of: list.length, now: now, round: state_().round };
+  st.counted = true; st.rank = rank; st.of = list.length;
+  return st;
 }
 function best_(all, n) {
   const m = {};

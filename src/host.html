@@ -48,10 +48,10 @@ h1{font:400 clamp(26px,3.3vw,56px)/1.35 Chonburi,serif;margin:0;white-space:nowr
 #home #ctl select{padding:0 .7em}
 #cara{display:none;position:fixed;left:0;bottom:0;width:100%;height:22vh;pointer-events:none}
 body[data-v=home] :is(#cara){display:block}body[data-v=home] #home{display:grid}
-body[data-v=home] :is(#app>header,#board,aside,.g1,.g2,#add,#bk,#hm),body[data-v=live] :is(#ctl,.g2,#bk,#hm),body[data-v=end] .g1{display:none}
+body[data-v=home] :is(#app>header,#board,aside,.g1,.g2,#add,#bk,#hm),body[data-v=live] :is(#ctl,.g2,#bk),body[data-v=end] .g1{display:none}
 body[data-v=home] footer{grid-row:3}
 #tabs{display:flex}#tabs button{border:0;background:none;border-radius:12px;height:clamp(40px,5.4vh,60px);padding:0 1.1em;font-size:clamp(16px,1.35vw,26px);color:#d6d2ff;white-space:nowrap}#tabs button[aria-pressed=true]{background:#4a45a6;color:#fff;font-weight:600}#tabs small{color:#ffd257;font-size:.78em;margin-left:.5em}
-header .l{display:flex;align-items:center;gap:1.6vw}body:not([data-v=home]) .g0,body.away #ctl,body.away .g3 .nb{display:none}
+header .l{display:flex;align-items:center;gap:1.6vw}body:not([data-v=home]) .g0,body:not([data-v=end]) #res{display:none}
 #md{display:flex;align-items:center;gap:14px;margin-bottom:2vh}
 #gm{width:max-content;margin-bottom:1.4vh}.sg{display:flex;background:#17154a;border-radius:16px;padding:5px}
 #home .sg button{border:0;background:none;border-radius:12px;height:clamp(44px,6vh,66px);padding:0 1.2em;font-size:clamp(17px,1.5vw,28px);color:#d6d2ff}
@@ -119,7 +119,7 @@ dialog small{display:block;font-size:14px;opacity:.82}
 <body>
 <canvas id="sky"></canvas><canvas id="cara"></canvas>
 <div id="app">
-  <section id="home"><div><h2><span>ตามดาว</span><span>ไปเบธเลเฮม</span></h2><p>สแกน QR ใส่ชื่อเล่น แล้วซ้อมรอได้เลย</p><div class="sg" id="gm"><button data-g="angel">ทูตสวรรค์นำข่าวดี</button><button data-g="camel">ตามดาวไปเบธเลเฮม</button></div><div id="md"><div class="sg"><button data-m="team">แข่งเป็นทีม</button><button data-m="solo">แข่งเดี่ยว</button></div><button class="b q" id="tn">ตั้งชื่อทีม</button></div></div></section>
+  <section id="home"><div><h2><span>ตามดาว</span><span>ไปเบธเลเฮม</span></h2><p>สแกน QR ใส่ชื่อเล่น แล้วเลือกเกมได้เลย</p><div class="sg" id="gm"><button data-g="both">ทั้งสองเกม</button><button data-g="angel">ทูตสวรรค์นำข่าวดี</button><button data-g="camel">ตามดาวไปเบธเลเฮม</button></div><div id="md"><div class="sg"><button data-m="team">แข่งเป็นทีม</button><button data-m="solo">แข่งเดี่ยว</button></div><button class="b q" id="tn">ตั้งชื่อทีม</button></div></div></section>
   <header><div class="l"><h1>ตามดาวไปเบธเลเฮม</h1><div class="sg" id="tabs" hidden></div></div><div class="ck"><span id="rd"></span><div id="tm" aria-live="off"></div></div></header>
   <ol id="board" class="pn"><div id="none"></div></ol>
   <aside>
@@ -128,13 +128,14 @@ dialog small{display:block;font-size:14px;opacity:.82}
   </aside>
   <footer>
     <div class="g0"><button class="b" data-see="angel">ดูคะแนนเกมทูตสวรรค์</button><button class="b" data-see="camel">ดูคะแนนเกมอูฐ</button></div>
-    <div class="g1"><button class="b" id="stop">ปิดรับคะแนน</button></div>
+    <div class="g1"><button class="b" id="stop">ปิดรับคะแนน</button><button class="b" id="stopall" hidden>ปิดรับทั้งสองเกม</button></div>
     <div class="g2">
       <button class="b y" id="champ">ประกาศแชมป์</button>
       <button class="b" id="rev">เฉลยคำถาม</button>
     </div>
+    <button class="b" id="res">เปิดรับต่อ</button>
     <div id="ctl">
-      <select class="b" id="mins" aria-label="เวลาต่อรอบ"><option value="3">3 นาที</option><option value="5" selected>5 นาที</option><option value="8">8 นาที</option><option value="10">10 นาที</option><option value="15">15 นาที</option><option value="0">ไม่จำกัดเวลา</option></select>
+      <select class="b" id="mins" aria-label="เวลาต่อรอบ"><option value="3">3 นาที</option><option value="5">5 นาที</option><option value="8">8 นาที</option><option value="10">10 นาที</option><option value="15">15 นาที</option><option value="0" selected>ไม่จำกัดเวลา</option></select>
       <button class="b" id="start">เริ่มแข่ง</button>
     </div>
     <div class="g3">
@@ -215,24 +216,25 @@ async function call(body, api = cfg.api) {
   } finally { clearTimeout(t); }
 }
 /* แต่ละเกมมีกระดานของตัวเอง: peek = เกมที่กดดู, atHome = อยู่หน้าหลักโดยไม่ล้างคะแนน */
-let peek = null, atHome = false, cur = null, boards = {}, shown = '', hconf = null;
+let peek = null, atHome = false, boards = {}, pickG = get('pick', 'both'), shown = '', hconf = null;
 const on = r => !!r && (!r.end || r.end > now());
 function take(j) {
-  if (j.conf) hconf = j.conf; cur = j.round; boards = j.boards || {}; if (on(cur)) atHome = false;
-  if (peek && !j.view) { peek = null; atHome = !on(cur); }
-  const v = atHome ? null : j.view || (j.round && { round: j.round, ...j.conf }); round = v ? v.round : null;
-  if (v) setRule(v); else if (j.conf) setRule(j.conf);
+  if (j.conf) hconf = j.conf; boards = j.boards || {};
+  if (peek && !j.view) { peek = null; atHome = true; }
+  const v = atHome ? null : j.view || (j.round && { round: j.round, ...j.conf }); round = v ? v.round : null; if (v && v.game) peek = v.game;
+  if (v) setRule(v); else if (j.conf) setRule({ ...j.conf, game: pickG === 'both' ? j.conf.game : pickG });
   entries = v ? j.entries || [] : []; stat = v ? j.quiz || {} : {};
   const s = round ? RULE.game + round.n : ''; if (s !== shown) { shown = s; for (const r of rows.values()) r.li.remove(); rows.clear(); if ($('dmem').open) $('dmem').close(); }
   render();
 }
+const todo = () => (pickG === 'both' ? ['angel', 'camel'] : [pickG]).filter(g => !on(boards[g])); // เกมที่ยังไม่ได้เปิดรับ
 async function see(g) {
   peek = g; atHome = false; const v = ++ver; msg('กำลังเปิดกระดาน');
   try { const j = await call(); if (v === ver && j.ok) { take(j); msg(''); } } catch (e) { msg('เปิดกระดานไม่ได้ ลองกดใหม่อีกครั้ง'); }
 }
 function tabs() {
-  const l = Object.keys(GAMES).filter(g => boards[g]); $('tabs').hidden = l.length < 2; document.body.classList.toggle('away', on(cur) && !!round && cur.n !== round.n);
-  $('tabs').replaceChildren(...l.map(g => { const b = document.createElement('button'); b.textContent = g === 'angel' ? 'ทูตสวรรค์' : 'อูฐ'; if (on(boards[g])) { const s = document.createElement('small'); s.textContent = 'กำลังแข่ง'; b.append(s); } b.setAttribute('aria-pressed', g === RULE.game); b.onclick = () => g !== RULE.game && see(g); return b; }));
+  const l = Object.keys(GAMES).filter(g => boards[g]); $('tabs').hidden = l.length < 2; $('stopall').hidden = !(on(boards.angel) && on(boards.camel)); if (view === 'home') $('start').textContent = todo().length ? 'เปิดรับคะแนน' : 'เปิดรับอยู่ ดูกระดาน';
+  $('tabs').replaceChildren(...l.map(g => { const b = document.createElement('button'); b.textContent = g === 'angel' ? 'ทูตสวรรค์' : 'อูฐ'; const s = document.createElement('small'); s.textContent = on(boards[g]) ? 'เปิดรับ' : 'ปิดรับ'; b.append(s); if (!on(boards[g])) s.style.color = '#b9b4ec'; b.setAttribute('aria-pressed', g === RULE.game); b.onclick = () => g !== RULE.game && see(g); return b; }));
   document.querySelectorAll('[data-see]').forEach(b => b.hidden = !boards[b.dataset.see]);
 }
 let ver = 0;
@@ -261,14 +263,14 @@ function show() {
   const v = !round ? 'home' : isLive() ? 'live' : 'end'; if (v === view) return; view = v; document.body.dataset.v = v;
   const code = $('qr'), ctl = $('ctl'), h = $('home');
   if (v === 'home') { h.append(code); h.firstElementChild.append(ctl); } else { document.querySelector('aside').prepend(code); document.querySelector('.g3').before(ctl); }
-  $('start').textContent = v === 'home' ? 'เริ่มแข่ง' : 'แข่งรอบต่อไป'; $('start').classList.toggle('y', v === 'home'); $('cara').width = 0;
+  $('start').textContent = v === 'home' ? 'เปิดรับคะแนน' : 'เริ่มรอบใหม่'; $('start').classList.toggle('y', v === 'home'); $('cara').width = 0;
 }
 function render() {
   show(); tabs(); document.body.classList.toggle('solo', solo());
-  document.querySelectorAll('#gm button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === RULE.game)); [...document.querySelector('#home h2').children].forEach((e, i) => e.textContent = GAMES[RULE.game][i]); document.querySelector('#app>header h1').textContent = GAMES[RULE.game].join('');
+  document.querySelectorAll('#gm button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === (cfg.api ? pickG : RULE.game))); document.querySelector('#gm [data-g=both]').hidden = !cfg.api; [...document.querySelector('#home h2').children].forEach((e, i) => e.textContent = (cfg.api && pickG === 'both' ? ['เกม', 'คริสต์มาส'] : GAMES[RULE.game])[i]); document.querySelector('#app>header h1').textContent = GAMES[RULE.game].join('');
   document.querySelectorAll('#md .sg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === RULE.mode));
   const l = all(), tm = !solo(), top = !round ? [] : tm ? teamRank(l) : l.slice(0, 10), step = tm ? 100 / Math.max(2, top.length) : 10, best = Math.max(1, top[0] ? top[0].score : 1), seen = new Set();
-  $('none').textContent = l.length || tm ? '' : 'รอคนแรกเข้าเส้นชัย';
+  $('none').textContent = l.length || tm ? '' : 'ยังไม่มีคะแนนในรอบนี้';
   top.forEach((e, i) => {
     seen.add(e.key); let r = rows.get(e.key);
     if (!r) {
@@ -312,34 +314,41 @@ function clock() {
   $('rd').textContent = round ? 'รอบที่ ' + (round.k || round.n) : '';
   if (!round) { t.textContent = 'ช่วงซ้อม'; t.className = 't'; $('cd').hidden = true; return; }
   const n = now(), pre = round.start - n;
-  if (pre > -900 && isLive()) {
+  if (pre > -900 && round.end && isLive()) {
     const s = pre > 3000 ? 'เตรียมตัว' : pre > 0 ? String(Math.ceil(pre / 1000)) : 'ไป!';
     $('cd').hidden = false; $('cd').style.fontSize = pre > 3000 ? '16vh' : ''; $('cd').textContent = s; if (s !== cdShown) { cdShown = s; if (pre <= 3000) beep(pre > 0 ? 523 : 1046, pre > 0 ? .2 : .7); }
   } else { $('cd').hidden = true; cdShown = ''; }
-  if (!round.end) { t.textContent = 'กำลังแข่ง'; t.className = 't'; }
+  if (!round.end) { t.textContent = 'เปิดรับคะแนน'; t.className = 't'; }
   else if (round.end > n) { const l = round.end - n; t.textContent = mmss(Math.min(l, round.end - round.start)); if (l < 30000) t.className = 'hot'; endBeep = round.n; }
-  else { t.textContent = 'หมดเวลา'; t.className = 't'; if (endBeep === round.n) { endBeep = null; beep(392, .4); setTimeout(() => beep(262, .8), 350); } }
+  else { t.textContent = 'ปิดรับคะแนน'; t.className = 't'; if (endBeep === round.n) { endBeep = null; beep(392, .4); setTimeout(() => beep(262, .8), 350); } }
 }
 setInterval(clock, 200);
 
 /* ---------- ปุ่ม ---------- */
 $('start').onclick = async () => {
   beep(660, .1); const m = Number($('mins').value);
-  if (cfg.api) { peek = null; return admin({ a: 'start', mins: m, game: RULE.game, mode: RULE.mode, names: RULE.names }); }
+  if (cfg.api) {
+    const l = view === 'home' ? todo() : [RULE.game]; if (!l.length) return see(pickG === 'both' ? 'angel' : pickG);
+    const game = l.length > 1 ? 'both' : l[0], o = [peek, atHome]; peek = l[0]; atHome = false;
+    if (!await admin({ a: 'start', keep: view === 'home' ? 1 : 0, g: l[0], mins: m, game, mode: RULE.mode, names: RULE.names })) { [peek, atHome] = o; }
+    return;
+  }
   const s = Date.now() + 5000; const n = get('ln', 0) + 1; set('ln', n); round = local = { n, k: local ? (local.k || local.n) + 1 : 1, start: s, end: m ? s + m * 60000 : null }; set('local', local); render();
 };
-$('hm').onclick = () => { if (isLive()) return; peek = null; atHome = true; round = null; if (cfg.api) take({ round: cur, boards, conf: hconf }); else render(); };
+$('res').onclick = () => { if (cfg.api) return admin({ a: 'resume', g: RULE.game }); round.end = null; set('local', round); render(); };
+twice($('stopall'), 'กดอีกครั้งเพื่อปิดทั้งสองเกม', () => admin({ a: 'stop', all: 1 }));
+$('hm').onclick = () => { if (!cfg.api && isLive()) return msg('ปิดรับคะแนนก่อน'); peek = null; atHome = true; round = null; if (cfg.api) take({ boards, conf: hconf }); else render(); };
 document.querySelectorAll('[data-see]').forEach(b => b.onclick = () => see(b.dataset.see));
 twice($('bk'), 'กดอีกครั้งเพื่อล้างกระดาน', () => {
   if (isLive()) return; if (cfg.api) { const g = RULE.game; peek = null; atHome = true; return admin({ a: 'reset', g }); }
   round = local = null; set('local', null); render();
 });
 /* แข่งทีมหรือเดี่ยว และชื่อทีม */
-async function rule(mode, names, game = RULE.game) {
+async function rule(mode, names, game = cfg.api ? pickG : RULE.game) {
   if (cfg.api) return admin({ a: 'conf', mode, names, game }); setRule({ mode, names, game }); set('rule', { mode, names, game }); render(); return true;
 }
 document.querySelectorAll('#md .sg button').forEach(b => b.onclick = () => rule(b.dataset.m, RULE.names));
-document.querySelectorAll('#gm button').forEach(b => b.onclick = () => rule(RULE.mode, RULE.names, b.dataset.g));
+document.querySelectorAll('#gm button').forEach(b => b.onclick = () => { if (!cfg.api) return rule(RULE.mode, RULE.names, b.dataset.g); pickG = b.dataset.g; set('pick', pickG); if (pickG !== 'both') setRule({ ...RULE, game: pickG }); render(); });
 const DEF = ['ทีมแดง', 'ทีมเหลือง', 'ทีมเขียว', 'ทีมน้ำเงิน'];
 $('tl').replaceChildren(...TEAMS.map((t, i) => { const d = document.createElement('div'); d.className = 'tf'; d.style.setProperty('--c', t.c); d.innerHTML = '<i></i><input class="f" maxlength="14" autocomplete="off">'; d.lastChild.setAttribute('aria-label', 'ชื่อ' + DEF[i]); return d; }));
 const tcount = () => [...$('tl').children].forEach((d, i) => d.hidden = i >= Number($('tc').value));
@@ -352,7 +361,7 @@ $('tsave').onclick = async () => {
 };
 twice($('stop'), 'กดอีกครั้งเพื่อปิดรับ', () => {
   if (!isLive()) return msg('ไม่มีรอบที่เปิดอยู่');
-  if (cfg.api) return admin({ a: 'stop' }); round.end = Date.now(); set('local', round); render();
+  if (cfg.api) return admin({ a: 'stop', g: RULE.game }); round.end = Date.now(); set('local', round); render();
 }, isLive);
 $('full').onclick = () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(() => {}); };
 let idle = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (document.fullscreenElement) document.body.classList.add('idle'); }, 4000); };

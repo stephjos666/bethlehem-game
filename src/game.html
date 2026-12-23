@@ -58,6 +58,7 @@ h1 span{display:block}
 .go{display:block;width:100%;height:54px;border:0;border-radius:14px;background:#ffd257;color:#2a1a52;font-size:21px;font-weight:600;margin-top:16px;box-shadow:0 4px 0 #c48a1c}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c48a1c}
 /* แถวล่างสุด: ซ้ายเป็นสถานะรอบ ขวาเว้นไว้ให้ป้ายของผู้ให้บริการเว็บฟรี */
+#gsel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}#gsel button{min-height:60px;border:2px solid #5a55a8;border-radius:16px;background:#1d1a57;color:#d6d2ff;font:inherit;padding:6px 4px;line-height:1.35}#gsel b{display:block;font-weight:600;font-size:17px}#gsel small{font-size:13.5px;color:#b9b4ec}#gsel .on small{color:#6fdc9f}#gsel [aria-pressed=true]{border-color:#ffd257;background:#3a3590;color:#fff}
 .st{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.35;height:38px;margin:16px 0 18px;padding-right:184px;color:#d6d2ff;text-wrap:balance}
 .st::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#8b86c9}
 .st .nb{white-space:nowrap;display:inline-block}
@@ -214,6 +215,7 @@ body.angel #hud .r2{display:none}
   <h1><span></span><span></span></h1>
   <div class="sheet home" id="home">
     <div class="who" id="card" hidden><canvas width="150" height="150"></canvas><div><b></b><span></span></div><button class="b2" id="edit">เปลี่ยน</button></div>
+    <div id="gsel" role="group" aria-label="เลือกเกม"><button data-g="angel"><b>ทูตสวรรค์</b><small></small></button><button data-g="camel"><b>ตามดาว (อูฐ)</b><small></small></button></div>
     <button class="go" id="play">เริ่มเล่น</button>
     <div class="two eq"><button class="b2" id="rankb">อันดับ</button><button class="b2" id="dressb">แต่งตัวละคร</button><button class="b2" id="howb">วิธีเล่น</button></div>
     <p class="st"><span></span></p>
@@ -305,7 +307,7 @@ const myTeam = () => solo() ? 'solo' : me.team;
 const dev = store.get('dev', null) || uid(); store.set('dev', dev);
 
 /* ================= เชื่อมหน้าจออันดับ ================= */
-const srv = { url: null, off: 0, round: null, known: false };
+const srv = { url: null, off: 0, round: null, known: false, boards: {}, conf: null }; // round = รอบล่าสุดของเกมที่เลือกอยู่
 {
   const s = new URLSearchParams(location.search).get('s') || (typeof SCORE_ID === 'undefined' ? '' : SCORE_ID);
   if (/^[\w-]{20,}$/.test(s)) srv.url = 'https://script.google.com/macros/s/' + s + '/exec';
@@ -317,11 +319,17 @@ async function call(body, a = 'state') {
     const r = await fetch(srv.url + (body ? '' : '?a=' + a), body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac.signal } : { signal: ac.signal });
     const j = await r.json();
     if (j.now) { srv.off = j.now - (t0 + Date.now()) / 2; srv.known = true; }
-    if ('round' in j) srv.round = j.round;
-    if (j.conf && setRule(j.conf)) ruled();
+    if (j.boards) { srv.boards = j.boards; srv.conf = j.conf; sync(); }
     return j;
   } finally { clearTimeout(t); }
 }
+/* แต่ละเกมเปิดหรือปิดรับคะแนนแยกกัน น้องเลือกเกมเอง ถ้ายังไม่เคยเลือกให้ขึ้นเกมที่เปิดรับอยู่ก่อน */
+const open = b => !!b && now() >= b.start - 3000 && (!b.end || b.end > now());
+function sync() {
+  const c = srv.conf || {}, is = g => open(srv.boards[g]), g = mode !== 'menu' ? RULE.game : me.game || (is(RULE.game) ? RULE.game : is('angel') ? 'angel' : is('camel') ? 'camel' : c.game === 'camel' ? 'camel' : 'angel'), b = srv.boards[g], u = open(b) && b.names ? b : c;
+  srv.round = b || null; if (setRule({ game: g, mode: u.mode || RULE.mode, names: u.names || RULE.names })) ruled(); games();
+}
+function games() { [...$('gsel').children].forEach(b => { const on = open(srv.boards[b.dataset.g]); b.setAttribute('aria-pressed', b.dataset.g === RULE.game); b.classList.toggle('on', on); b.lastElementChild.textContent = !srv.known ? '' : on ? 'เปิดรับคะแนน' : 'ปิดรับคะแนน'; }); }
 const now = () => Date.now() + srv.off;
 const left = () => srv.round && srv.round.end ? srv.round.end - now() : Infinity;
 const live = () => srv.round && now() >= srv.round.start - 3000 && left() > 0;
@@ -335,9 +343,9 @@ function status() {
   let t;
   if (!srv.url) t = 'แตะจอเพื่อกระโดด|เก็บของขวัญ ตอบคำถาม';
   else if (!srv.known) t = 'กำลังเชื่อมต่อจอคะแนน';
-  else if (live()) t = 'รอบ ' + (srv.round.k || srv.round.n) + ' เปิดแล้ว' + (left() < Infinity ? '|เหลือ ' + mmss(left()) : '');
-  else if (srv.round) t = 'รอบ ' + (srv.round.k || srv.round.n) + ' ปิดแล้ว|ซ้อมรอรอบต่อไปได้';
-  else t = 'ยังไม่เริ่มแข่ง|ซ้อมก่อนได้เลย';
+  else if (live()) t = 'เปิดรับคะแนนอยู่|' + (left() < Infinity ? 'เหลือ ' + mmss(left()) : 'คะแนนจะขึ้นจอ');
+  else t = 'ปิดรับคะแนนอยู่|เล่นได้ แต่คะแนนไม่ขึ้นจอ';
+  games();
   document.querySelectorAll('.st').forEach(e => { if (e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = '<span>' + t.split('|').map(x => '<span class="nb">' + x + '</span>').join(' ') + '</span>'; } e.classList.toggle('live', !!live()); });
 }
 let queue = store.get('q', []), flushing = false, retry = 0;
@@ -364,7 +372,7 @@ let lastRun = '';
 function sendMsg(t, ok) { $('send').hidden = false; $('send').textContent = t; $('send').className = ok ? 'ok' : ''; }
 function sent(j) {
   if (j.counted) sendMsg(!solo() ? 'ขึ้นจอแล้ว ส่งคะแนนให้' + teamOf(me.team).name + 'แล้ว' : j.rank ? 'ขึ้นจอแล้ว คะแนนดีที่สุดของคุณอยู่อันดับ ' + j.rank + ' จาก ' + j.of : 'ขึ้นจอแล้ว', true);
-  else sendMsg('รอบซ้อม คะแนนนี้ไม่นับ');
+  else sendMsg('ปิดรับคะแนนอยู่ คะแนนนี้ไม่ขึ้นจอ');
 }
 
 /* ================= เสียง ================= */
@@ -489,9 +497,9 @@ const ASK = [
 let deck = store.get('deck', null);
 function draw1() {
   // ทุกเครื่องในรอบเดียวกันได้คำถามชุดเดียวกัน เล่นซ้ำจะได้ข้อถัดไป ข้อที่เคยผิดจะวนกลับมา
-  const k = S.counting ? 'r' + srv.round.n : 'p';
+  const k = S.counting ? 'r' + S.rn : 'p';
   if (!deck || deck.k !== k || deck.i >= deck.o.length || deck.o.some(i => !Q_ID.has(i))) {
-    const r = rng(S.counting ? srv.round.n * 31 + 5 : (Math.random() * 1e9) | 0), by = Object.keys(CATS).map(c => QS.filter(q => q.cat === c).map(q => [r(), q.id]).sort((a, b) => a[0] - b[0]).map(x => x[1])), o = [];
+    const r = rng(S.counting ? S.rn * 31 + 5 : (Math.random() * 1e9) | 0), by = Object.keys(CATS).map(c => QS.filter(q => q.cat === c).map(q => [r(), q.id]).sort((a, b) => a[0] - b[0]).map(x => x[1])), o = [];
     while (by.some(l => l.length)) by.forEach(l => l.length && o.push(l.pop()));
     deck = { k, o, i: 0, again: deck && deck.k === k ? deck.again : [], n: 0 };
   }
@@ -599,7 +607,7 @@ function step(dt) {
   }
   if (S.obs.length && S.obs[0].x < S.d - 500) S.obs.shift();
   if (S.its.length && S.its[0].x < S.d - 500) S.its.shift();
-  if (srv.round && srv.round.end && mode === 'run' && S.counting && left() <= 0) finish('time');
+  if (mode === 'run' && S.counting && shut()) closed();
 }
 
 /* ---------- วาดฉาก ---------- */
@@ -782,7 +790,7 @@ let lastSc = -1;
 function hudFast() {
   const s = score(); if (s === lastSc) return; lastSc = s; $('sc').textContent = s.toLocaleString('en-US');
   $('way').firstElementChild.style.width = Math.min(100, S.d / GOAL * 100) + '%';
-  const l = left(); $('time').textContent = S.counting && l < Infinity ? mmss(l) : '';
+  const l = left(); $('time').textContent = !srv.url ? '' : !S.counting ? 'ไม่นับคะแนน' : l < Infinity ? mmss(l) : 'นับคะแนน';
 }
 let banT = 0;
 function banner(a, b, ms = 2300) { $('ban').children[0].textContent = a; $('ban').children[1].textContent = b; $('ban').classList.add('on'); clearTimeout(banT); banT = setTimeout(() => $('ban').classList.remove('on'), ms); }
@@ -790,20 +798,37 @@ function banner(a, b, ms = 2300) { $('ban').children[0].textContent = a; $('ban'
 function begin() {
   audio();
   const lv = !!live();
-  S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv;
+  S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv; S.rn = lv ? srv.round.n : 0; S.cut = null;
   document.body.classList.toggle('angel', isAngel()); if (isAngel()) { S.a = aFresh(); S.mk = 3; }
   mode = 'run'; size(); acc = 0; lastSc = -1; $('gq').hidden = true; $('menu').hidden = $('over').hidden = $('quiz').hidden = true; $('hud').hidden = false; hud(); slots(); hudFast();
   song(SONGS[0]); if (S.a) { aGen(); banner('แตะเพื่อบิน', 'แตะถี่ๆ ลอดช่องให้ได้ ชนครั้งเดียวจบ', 6e5); } else { gen(); banner(STAGES[0].name, 'แตะกลางจอเพื่อกระโดด แตะซ้ำเพื่อกระโดดสองชั้น', 3200); }
   if (!S.a || Date.now() - lastPoll > 15000) poll();
 }
+// พิธีกรปิดรับกลางคัน: ส่งคะแนนที่ทำได้ถึงตอนนั้น แล้วเล่นต่อได้โดยไม่นับ
+const shut = () => left() <= 0 || !srv.round || srv.round.n !== S.rn;
+function closed() {
+  if (srv.round && srv.round.n === S.rn && srv.round.end - srv.off <= S.t0) { S.counting = false; if (!S.a || S.a.on) banner('ปิดรับคะแนนแล้ว', 'เล่นได้ แต่คะแนนไม่ขึ้นจอ', 2600); return; } // ปิดก่อนเริ่มเล่น
+  const same = srv.round && srv.round.n === S.rn; S.cut = score(); submit(S.cut, S.a ? S.a.n : Math.floor(S.d / 10), same ? Math.min(Date.now(), srv.round.end - srv.off) : Date.now(), 1);
+  S.counting = false; lastSc = -1; hudFast(); if (!S.a || S.a.on) banner('ปิดรับคะแนนแล้ว', 'ส่งคะแนนให้แล้ว เล่นต่อได้', 2600);
+}
+function submit(pts, dist, t1, late) {
+  const run = lastRun = uid(), ans = S.log.map(l => l.ok ? l.q.id : -l.q.id);
+  // เกมทูตสวรรค์ตายบ่อย จึงส่งเฉพาะตอนทำคะแนนดีขึ้นในรอบนี้ ไม่ให้ Google Sheet รับไม่ไหว
+  const rk = S.rn + '|' + me.name + '|' + myTeam(), rb = store.get('rb', null), old = S.a && S.counting && rb && rb.k === rk ? rb : null, keep = old ? old.ans : [];
+  if (srv.known && !S.counting) return sendMsg(S.cut == null ? 'ปิดรับคะแนนอยู่ คะแนนนี้ไม่ขึ้นจอ' : 'ปิดรับคะแนนระหว่างเล่น นับให้ที่ ' + S.cut.toLocaleString('en-US') + ' คะแนน');
+  if (old && pts <= old.s) { store.set('rb', { k: rk, s: old.s, ans: keep.concat(ans).slice(-40) }); return sendMsg('คะแนนดีที่สุดของคุณในรอบนี้คือ ' + old.s.toLocaleString('en-US')); }
+  if (S.a && S.counting) store.set('rb', { k: rk, s: pts, ans: [] });
+  queue.push({ run, dev, game: RULE.game, name: me.name, team: myTeam(), hero: me[LOOK()], score: pts, dist, ans: keep.concat(ans).join(','), t0: S.t0, t1 }); queue = queue.slice(-20); store.set('q', queue); sendMsg('กำลังส่งคะแนนขึ้นจอ');
+  setTimeout(flush, late ? Math.random() * 8000 : 0); // ปิดรับพร้อมกันทุกเครื่อง จึงกระจายเวลาส่ง
+}
 function finish(why) {
   mode = 'over'; S.dead = .001; S.quiz = null; $('quiz').hidden = $('gq').hidden = true; mus = null; if (!S.a) play('over'); $('ban').classList.remove('on');
-  const pts = score(), dist = S.a ? S.a.n : Math.floor(S.d / 10), run = uid(), bk = S.a ? 'bestA' : 'best', best = store.get(bk, 0), wrong = why === 'quiz' && S.a ? S.log[S.log.length - 1].q.a : '';
-  lastRun = run; if (pts > best) store.set(bk, pts);
+  const pts = score(), dist = S.a ? S.a.n : Math.floor(S.d / 10), bk = S.a ? 'bestA' : 'best', best = store.get(bk, 0), wrong = why === 'quiz' && S.a ? S.log[S.log.length - 1].q.a : '';
+  if (pts > best) store.set(bk, pts);
   const t = { c: colorOf(me.team, me[LOOK()]), name: solo() ? 'แข่งเดี่ยว' : teamOf(me.team).name };
   $('ohead').style.background = t.c; $('ohead').children[0].textContent = me.name; $('ohead').children[1].textContent = t.name;
   $('fs').textContent = pts.toLocaleString('en-US');
-  $('why').textContent = why === 'time' ? 'หมดเวลา' : wrong ? 'เข้าผิดช่อง คำตอบคือ ' + wrong : S.arrived ? 'ถึงเบธเลเฮมแล้ว' : 'คะแนนรอบนี้';
+  $('why').textContent = wrong ? 'เข้าผิดช่อง คำตอบคือ ' + wrong : S.arrived ? 'ถึงเบธเลเฮมแล้ว' : 'คะแนนรอบนี้';
   const cell = (a, b) => { const d = document.createElement('div'), m = document.createElement('small'); m.textContent = a; d.append(m, b); return d; };
   $('fd').replaceChildren(cell('ตอบถูก', S.log.filter(l => l.ok).length + ' จาก ' + S.log.length + ' ข้อ'), S.a ? cell('ผ่าน', dist + ' ด่าน') : cell('วิ่งได้', dist.toLocaleString('en-US') + ' เมตร')); $('lh').hidden = !S.log.length;
   $('got').hidden = !!S.a; $('again').textContent = S.a ? 'บินอีกครั้ง' : 'วิ่งอีกรอบ';
@@ -811,14 +836,7 @@ function finish(why) {
   $('log').replaceChildren(...S.log.map(l => { const li = document.createElement('li'); li.innerHTML = l.ok ? '<svg viewBox="0 0 24 24" stroke="#6fdc9f"><path d="M4 13l5 5L20 6"/></svg>' : '<svg viewBox="0 0 24 24" stroke="#ff9a8c"><path d="M5 5l14 14M19 5L5 19"/></svg>'; const b = document.createElement('b'); b.textContent = l.q.a; li.append(l.q.q, b, l.q.why + (l.q.ref ? ' (' + l.q.ref + ')' : '')); return li; }));
   $('vs').textContent = pts > best && best ? 'ทำลายสถิติเดิมของตัวเองที่ ' + best.toLocaleString('en-US') : best ? 'สถิติของคุณ ' + best.toLocaleString('en-US') : '';
   $('send').hidden = true;
-  const ans = S.log.map(l => l.ok ? l.q.id : -l.q.id);
-  if (srv.url) {
-    // เกมทูตสวรรค์ตายบ่อย จึงส่งเฉพาะตอนทำคะแนนดีขึ้นในรอบนี้ ไม่ให้ Google Sheet รับไม่ไหว
-    const rk = srv.round ? srv.round.n + '|' + me.name + '|' + myTeam() : '', rb = store.get('rb', null), old = S.a && S.counting && rb && rb.k === rk ? rb : null, keep = old ? old.ans : [];
-    if (S.a && srv.known && !S.counting) sendMsg('รอบซ้อม คะแนนนี้ไม่นับ');
-    else if (old && pts <= old.s) { store.set('rb', { k: rk, s: old.s, ans: keep.concat(ans).slice(-40) }); sendMsg('คะแนนดีที่สุดของคุณในรอบนี้คือ ' + old.s.toLocaleString('en-US')); }
-    else { if (S.a && S.counting) store.set('rb', { k: rk, s: pts, ans: [] }); queue.push({ run, dev, name: me.name, team: myTeam(), hero: me[LOOK()], score: pts, dist, ans: keep.concat(ans).join(','), t0: S.t0, t1: Date.now() }); queue = queue.slice(-20); store.set('q', queue); sendMsg('กำลังส่งคะแนนขึ้นจอ'); setTimeout(flush, why === 'time' ? Math.random() * 8000 : 0); /* หมดเวลาพร้อมกันทุกเครื่อง จึงกระจายเวลาส่ง */ }
-  }
+  if (srv.url) submit(pts, dist, Date.now());
   setTimeout(() => { if (mode === 'over') { $('over').hidden = false; $('hud').hidden = true; } }, S.a ? 650 : 900);
 }
 function pause(on) {
@@ -856,8 +874,8 @@ function rankShow(err) { const v = rankD && rankD.view; withRule(v, () => rankDr
 function rankDraw(err, vw) {
   const hd = $('rank').querySelector('header').children, l = rankD ? rankD.entries || [] : [], r = rankD && 'view' in rankD ? vw && vw.round : srv.round, bs = rankD && rankD.boards || {}, left = () => r.end ? r.end - now() : Infinity, live = () => left() > 0;
   $('rg').hidden = !(bs.angel && bs.camel); [...$('rg').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.g === RULE.game));
-  hd[0].textContent = r ? 'อันดับ รอบที่ ' + (r.k || r.n) : 'อันดับ'; hd[1].textContent = r ? live() ? left() < Infinity ? 'เหลือ ' + mmss(left()) : 'กำลังแข่ง' : 'จบรอบแล้ว' : '';
-  $('rn').textContent = !srv.url ? 'หน้าตัวอย่างนี้ไม่ได้ต่อกับจอคะแนน' : l.length ? '' : err ? 'ยังดึงอันดับไม่ได้ กำลังลองใหม่' : !rankD ? 'กำลังดึงอันดับ' : r ? 'ยังไม่มีใครส่งคะแนนในรอบนี้' : 'ยังไม่เริ่มแข่ง อันดับจะขึ้นเมื่อพิธีกรเริ่มรอบ';
+  hd[0].textContent = r ? 'อันดับ รอบที่ ' + (r.k || r.n) : 'อันดับ'; hd[1].textContent = r ? live() ? left() < Infinity ? 'เหลือ ' + mmss(left()) : 'เปิดรับคะแนน' : 'ปิดรับแล้ว' : '';
+  $('rn').textContent = !srv.url ? 'หน้าตัวอย่างนี้ไม่ได้ต่อกับจอคะแนน' : l.length ? '' : err ? 'ยังดึงอันดับไม่ได้ กำลังลองใหม่' : !rankD ? 'กำลังดึงอันดับ' : r ? 'ยังไม่มีใครส่งคะแนนในรอบนี้' : 'ยังไม่มีอันดับ จะขึ้นเมื่อพิธีกรเปิดรับคะแนน';
   const team = solo() ? null : liveTeams().find(t => t.id === rankTeam), rl = $('rl'); $('rb').hidden = !team; $('rme').hidden = true; $('rs').textContent = '';
   if (!l.length) return rl.replaceChildren();
   if (!solo() && !team) { // แข่งทีม: เห็นแต่ทีม กดเพื่อดูสมาชิก
@@ -880,6 +898,7 @@ async function rankLoad() {
 }
 $('rankb').onclick = $('rank2').onclick = () => { rankTeam = rankG = null; $('rank').hidden = false; rankShow(); $('rank').querySelector('.in').scrollTop = 0; rankLoad(); };
 [...$('rg').children].forEach(b => b.onclick = () => { rankG = b.dataset.g; rankTeam = null; [...$('rg').children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('rs').textContent = 'กำลังดึงอันดับ'; rankLoad(); });
+[...$('gsel').children].forEach(b => b.onclick = () => { me.game = b.dataset.g; saveMe(); setRule({ ...RULE, game: me.game }); sync(); ruled(); status(); });
 $('rb').onclick = () => { rankTeam = null; rankShow(); };
 $('rx').onclick = () => { $('rank').hidden = true; clearTimeout(rankT); };
 /* ---------- ข้อความตามเกม ---------- */

@@ -38,7 +38,7 @@ function aHurt(why, low) {
 function aStep(dt) {
   const a = S.a; a.flap = Math.max(0, a.flap - dt * 3.2); S.shake = Math.max(0, S.shake - dt);
   if (S.dead) { S.dead += dt; a.vy += A_G * dt; a.y = Math.min(A_GY - 8, a.y + a.vy * dt); return; }
-  if (srv.round && srv.round.end && S.counting && left() <= 0) return finish('time');
+  if (S.counting && shut()) closed();
   a.inv = Math.max(0, a.inv - dt);
   if (a.q) {
     a.q.lock -= dt; a.q.t -= dt; a.y += (398 + Math.sin(T * 4) * 5 - a.y) * Math.min(1, dt * 6); a.vy = 0; if (Math.sin(T * 7) > .96) a.flap = 1;
