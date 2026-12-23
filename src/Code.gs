@@ -14,13 +14,17 @@ const GRACE = 30000; // เผื่อเวลาให้คนที่ก�
 
 function doGet(e) {
   const a = (e && e.parameter && e.parameter.a) || 'state';
-  return out_(a === 'board' ? board_(e.parameter.g) : state_());
+  if (a !== 'board') return out_(state_());
+  const b = board_(e.parameter.g);
+  if (e.parameter.who) b.who = who_();
+  return out_(b);
 }
 
 function doPost(e) {
   let q;
   try { q = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad' }); }
   if (q.a === 'score') return out_(score_(q));
+  if (q.a === 'live') return out_(live_(q));
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return out_({ ok: false, error: 'busy' });
   try {
@@ -39,6 +43,30 @@ function doPost(e) {
 
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+// ใครเปิดเกมอยู่ตอนนี้ เก็บชั่วคราวในแคช ไม่ลง Sheet แบ่งเป็นช่องๆ เพื่อไม่ให้หลายเครื่องเขียนทับกัน
+const SLOTS = 40, AWAY = 60000;
+function live_(q) {
+  const dev = clean_(q.dev, 40), name = clean_(q.name, 16), now = Date.now();
+  if (dev && name) {
+    let h = 0;
+    for (let i = 0; i < dev.length; i++) h = (h * 31 + dev.charCodeAt(i)) % 100003;
+    const c = CacheService.getScriptCache(), k = 'live:' + h % SLOTS, m = JSON.parse(c.get(k) || '{}');
+    Object.keys(m).forEach(function (d) { if (now - m[d][3] > AWAY) delete m[d]; });
+    m[dev] = [name, q.game === 'camel' ? 'camel' : 'angel', q.run ? 1 : 0, now];
+    c.put(k, JSON.stringify(m), 120);
+  }
+  return state_();
+}
+function who_() {
+  const keys = [], l = [], now = Date.now();
+  for (let i = 0; i < SLOTS; i++) keys.push('live:' + i);
+  const all = CacheService.getScriptCache().getAll(keys);
+  Object.keys(all).forEach(function (k) {
+    const m = JSON.parse(all[k]);
+    Object.keys(m).forEach(function (d) { if (now - m[d][3] <= AWAY) l.push({ name: m[d][0], game: m[d][1], run: m[d][2] }); });
+  });
+  return l.sort(function (a, b) { return b.run - a.run || (a.name < b.name ? -1 : 1); });
 }
 function rounds_() {
   return JSON.parse(PropertiesService.getScriptProperties().getProperty('rounds') || '[]');

@@ -4,7 +4,7 @@ let tabs={},props=process.env.GAME?{conf:JSON.stringify({mode:'team',names:['ท
 const mk=data=>({getLastRow:()=>data.length,appendRow:r=>data.push(r),setFrozenRows(){},getMaxRows:()=>1000,getRange:(r,c,n=1,m=1)=>({getValues:()=>data.slice(r-1,r-1+n).map(x=>x.slice(c-1,c-1+m)),setValues(v){v.forEach((q,i)=>{data[r-1+i]=data[r-1+i]||[];q.forEach((z,j)=>data[r-1+i][c-1+j]=z)})},setValue(v){data[r-1][c-1]=v},setNumberFormat(){return this}})});
 const ctx={console,JSON,Date,Math,Number,String,Object,Infinity,
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>props[k]=v,getProperties:()=>({...props}),deleteProperty:k=>delete props[k]})},
- CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,put:(k,v)=>cache[k]=v,remove:k=>delete cache[k]})},
+ CacheService:{getScriptCache:()=>({get:k=>cache[k]||null,getAll:ks=>Object.fromEntries(ks.filter(k=>cache[k]).map(k=>[k,cache[k]])),put:(k,v)=>cache[k]=v,remove:k=>delete cache[k]})},
  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
  SpreadsheetApp:{flush(){},getActiveSpreadsheet:()=>({getSheetByName:n=>tabs[n]?mk(tabs[n]):null,insertSheet:n=>{tabs[n]=[];return mk(tabs[n])}})},
  ContentService:{MimeType:{JSON:1},createTextOutput:t=>({t,setMimeType(){return this}})}};

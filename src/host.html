@@ -63,11 +63,11 @@ header .l{display:flex;align-items:center;gap:1.6vw}body:not([data-v=home]) .g0,
 #board li.tm .nm{flex-wrap:wrap;gap:0 .4em;align-content:center}#board li.tm .nm span{max-width:calc(100% - 1.2em)}
 #board li.tm .nm small{flex-basis:100%;font-size:.55em;font-weight:400;color:#d6d2ff;padding-left:1.9em;line-height:1.4}
 #board li.tm canvas{height:min(70%,15vh)}#board li.tm .tr::before,#board li.tm canvas{bottom:16%}
-#mem{max-height:58vh;overflow-y:auto;margin:14px 0 0;padding:0;list-style:none}
-#mem li{display:grid;grid-template-columns:2em 1fr auto auto;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid #423da0;font-size:19px}
-#mem li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mem li i{font-style:normal;color:#ffe3a0;font-variant-numeric:tabular-nums}
-#mem .cut{display:block;text-align:center;font-size:15px;color:#d6d2ff;min-height:0;padding:8px 0;border:0}
-#mem .b{height:36px;font-size:14px;padding:0 12px}
+:is(#mem,#wl){max-height:58vh;overflow-y:auto;margin:14px 0 0;padding:0;list-style:none}
+:is(#mem,#wl) li{display:grid;grid-template-columns:2em 1fr auto auto;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid #423da0;font-size:19px}
+:is(#mem,#wl) li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(#mem,#wl) li i{font-style:normal;color:#ffe3a0;font-variant-numeric:tabular-nums}
+:is(#mem,#wl) .cut{display:block;text-align:center;font-size:15px;color:#d6d2ff;min-height:0;padding:8px 0;border:0}
+:is(#mem,#wl) .b{height:36px;font-size:14px;padding:0 12px}
 .tf{display:grid;grid-template-columns:16px 1fr;gap:12px;align-items:center;margin-top:10px}.tf i{width:16px;height:16px;border-radius:50%;background:var(--c)}.tf input{margin:0}
 aside{display:flex;flex-direction:column;gap:1.8vh}
 #qr{background:#fff;border-radius:22px;padding:14px;color:#1b1650;text-align:center;font-weight:600;font-size:clamp(17px,1.5vw,26px)}
@@ -115,6 +115,7 @@ dialog small{display:block;font-size:14px;opacity:.82}
 #win .b{position:absolute;right:20px;top:20px}
 @media(max-width:800px){body{overflow:auto}#app{position:relative;display:flex;flex-direction:column}#board{height:600px;flex:none}header{flex-wrap:wrap;height:auto}h1{white-space:normal}#none.w{grid-template-columns:1fr;justify-items:center}#none.w #qr{width:260px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#wl li{grid-template-columns:minmax(0,1fr) auto}#wl li.cut{text-align:left;color:#ffd257;font-weight:600;font-size:17px}
 </style>
 </head>
 <body>
@@ -140,6 +141,7 @@ dialog small{display:block;font-size:14px;opacity:.82}
       <button class="b" id="start">เริ่มแข่ง</button>
     </div>
     <div class="g3">
+      <button class="b" id="who" hidden>ใครกำลังเล่นอยู่</button>
       <button class="b nb" id="hm">กลับหน้าหลัก</button>
       <button class="b q nb" id="bk">ล้างกระดานเกมนี้</button>
       <button class="b q" id="add">พิมพ์คะแนนเอง</button>
@@ -170,6 +172,12 @@ dialog small{display:block;font-size:14px;opacity:.82}
 <dialog id="dmem"><form method="dialog">
   <h2></h2><small></small>
   <ol id="mem"></ol>
+  <div class="a"><button class="b y" value="x">ปิด</button></div>
+</form></dialog>
+
+<dialog id="dwho"><form method="dialog">
+  <h2>ใครกำลังเล่นอยู่</h2><small>อัปเดตเอง ช้ากว่าจริงได้ถึงครึ่งนาที</small>
+  <ol id="wl"></ol>
   <div class="a"><button class="b y" value="x">ปิด</button></div>
 </form></dialog>
 
@@ -212,7 +220,7 @@ const msg = t => { $('msg').textContent = t || ''; };
 async function call(body, api = cfg.api) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 30000), t0 = Date.now();
   try {
-    const r = await fetch(api + (body ? '' : '?a=board' + (peek ? '&g=' + peek : '')), body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal });
+    const r = await fetch(api + (body ? '' : '?a=board&who=1' + (peek ? '&g=' + peek : '')), body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal });
     const j = await r.json(); if (j.now) off = j.now - (t0 + Date.now()) / 2; return j;
   } finally { clearTimeout(t); }
 }
@@ -226,8 +234,18 @@ function take(j) {
   if (v) setRule(v); else if (j.conf) setRule({ ...j.conf, game: pickG === 'both' ? j.conf.game : pickG });
   entries = v ? j.entries || [] : []; stat = v ? j.quiz || {} : {};
   const s = round ? RULE.game + round.n : ''; if (s !== shown) { shown = s; for (const r of rows.values()) r.li.remove(); rows.clear(); $('board').scrollTop = 0; if ($('dmem').open) $('dmem').close(); }
+  if (j.who) { who = j.who; whoDraw(); }
   render();
 }
+/* ---------- ใครกำลังเล่นอยู่ ---------- */
+let who = [];
+function whoDraw() {
+  const run = who.filter(x => x.run), idle = who.filter(x => !x.run); $('who').hidden = false;
+  if (!$('dwho').open) return;
+  const head = t => { const li = document.createElement('li'); li.className = 'cut'; li.textContent = t; return li; }, row = x => { const li = document.createElement('li'), b = document.createElement('b'), i = document.createElement('i'); b.textContent = x.name; i.textContent = x.game === 'camel' ? 'อูฐ' : 'ทูตสวรรค์'; li.append(b, i); return li; };
+  const y = $('wl').scrollTop; $('wl').replaceChildren(head(run.length ? 'กำลังเล่น ' + run.length + ' คน' : 'ตอนนี้ยังไม่มีใครเล่น'), ...run.map(row), ...(idle.length ? [head('เปิดเกมไว้ ยังไม่ได้เล่น ' + idle.length + ' คน'), ...idle.map(row)] : [])); $('wl').scrollTop = y;
+}
+$('who').onclick = () => { $('dwho').showModal(); whoDraw(); };
 const todo = () => (pickG === 'both' ? ['angel', 'camel'] : [pickG]).filter(g => !on(boards[g])); // เกมที่ยังไม่ได้เปิดรับ
 async function see(g) {
   peek = g; atHome = false; const v = ++ver; msg('กำลังเปิดกระดาน');

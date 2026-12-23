@@ -246,7 +246,7 @@ body.angel #hud .r2{display:none}
     <div class="two dn"><button class="b2" id="rand">สุ่ม</button><button class="go" id="dok">เสร็จแล้ว</button></div>
   </div>
   <div class="sheet" id="how" hidden>
-    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 25</small></h2>
+    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 26</small></h2>
     <ul id="hl"></ul>
     <button class="go dn" id="hok">เข้าใจแล้ว</button>
   </div>
@@ -551,7 +551,7 @@ const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.fl
 let polling = false, lastPoll = 0;
 async function poll() {
   if (!srv.url || polling || document.hidden) return;
-  polling = true; lastPoll = Date.now(); try { await call(); } catch (e) {} polling = false; status();
+  polling = true; lastPoll = Date.now(); try { const j = me.name ? await call({ a: 'live', dev, name: me.name, game: RULE.game, run: mode === 'run' || mode === 'pause' ? 1 : 0 }) : null; if (!j || !j.ok) await call(); } catch (e) {} polling = false; status();
 }
 function status() {
   let t;
