@@ -246,7 +246,7 @@ body.angel #hud .r2{display:none}
     <div class="two dn"><button class="b2" id="rand">สุ่ม</button><button class="go" id="dok">เสร็จแล้ว</button></div>
   </div>
   <div class="sheet" id="how" hidden>
-    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 23</small></h2>
+    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 24</small></h2>
     <ul id="hl"></ul>
     <button class="go dn" id="hok">เข้าใจแล้ว</button>
   </div>
@@ -637,6 +637,9 @@ const SONGS = [
 // สองเพลงนี้เล่นเป็นเสียงเปียโน (pn)
 const GLORIA = { name: 'Les Anges dans nos campagnes', q: .25, bl: 4, up: 0, pn: true, n: parse('A4 2 A4 2 A4 2 C5 2 C5 3 A#4 1 A4 4 A4 2 G4 2 A4 2 C5 2 A4 3 G4 1 F4 4 A4 2 A4 2 A4 2 C5 2 C5 3 A#4 1 A4 4 A4 2 G4 2 A4 2 C5 2 A4 3 G4 1 F4 4 C5 4 D5 1 C5 1 A#4 1 A4 1 A#4 4 C5 1 A#4 1 A4 1 G4 1 A4 4 A#4 1 A4 1 G4 1 F4 1 G4 3 C4 1 C4 4 F4 2 G4 2 A4 2 A#4 2 A4 4 G4 4 C5 4 D5 1 C5 1 A#4 1 A4 1 A#4 4 C5 1 A#4 1 A4 1 G4 1 A4 4 A#4 1 A4 1 G4 1 F4 1 G4 3 C4 1 C4 4 F4 2 G4 2 A4 2 A#4 2 A4 4 G4 4 F4 8'), b: bass('F3 F3 C3 F3 F3 C3 C3 F3 F3 F3 C3 F3 F3 C3 C3 F3 F3 D3 G2 C3 F3 D3 C3 C3 F2 A#2 C3 C3 F3 D3 G2 C3 F3 D3 C3 C3 F2 A#2 C3 C3 F2 F2') };
 const HARK = { name: 'Hark! The Herald Angels Sing', q: .25, bl: 4, up: 0, pn: true, n: parse('C4 2 F4 2 F4 3 E4 1 F4 2 A4 2 A4 2 G4 2 C5 2 C5 2 C5 3 A#4 1 A4 2 G4 2 A4 4 C4 2 F4 2 F4 3 E4 1 F4 2 A4 2 A4 2 G4 2 C5 2 G4 2 G4 3 E4 1 E4 2 D4 2 C4 4 C5 2 C5 2 C5 2 F4 2 A#4 2 A4 2 A4 2 G4 2 C5 2 C5 2 C5 2 F4 2 A#4 2 A4 2 A4 2 G4 2 D5 2 D5 2 D5 2 C5 2 A#4 2 A4 2 A#4 4 G4 2 A4 1 A#4 1 C5 3 F4 1 F4 2 G4 2 A4 4 D5 2 D5 2 D5 2 C5 2 A#4 2 A4 2 A#4 4 G4 2 A4 1 A#4 1 C5 3 F4 1 F4 2 G4 2 F4 4'), b: bass('F3 C3 F3 C3 F3 F3 C3 F3 F3 C3 F3 C3 C3 C3 G2 C3 F3 F3 A#2 C3 F3 F3 A#2 C3 A#2 A#2 D3 G2 C3 F3 C3 F3 A#2 A#2 D3 G2 C3 F3 C3 F3') };
+// เปียโนสองมือเต็มเพลง (lh = คอร์ดมือซ้าย ครั้งละ 3 หน่วย) รอบสองมือขวาเล่นเพิ่มเสียงสูง
+const CH = { Em: 'E2 B2 G3', B7: 'B2 F#3 A3', G: 'G2 D3 B3', D: 'D3 F#3 A3', D7: 'D3 A3 C4', Am: 'A2 E3 C4', C: 'C3 G3 E4' };
+const KINGS = { name: 'We Three Kings', q: .21, up: 0, pn: true, lh: 'Em Em Em Em Em Em B7 Em Em Em B7 Em G D G D7 Am B7 Em D D7 D7 G G C G G G C G Em D C D G G C G Em Em B7 Em Em Em B7 Em G D G D7 Am B7 Em D D7 D7 G G C G G G C G Em D C D G G C G Em Em Em Em'.split(' ').map(c => bass(CH[c])), n: (v => [[0, 12], ...v, ...v.map(([m, l]) => [m, l, 1]), [64, 12]])(parse('B4 2 A4 1 G4 2 E4 1 F#4 1 G4 1 F#4 1 E4 3 B4 2 A4 1 G4 2 E4 1 F#4 1 G4 1 F#4 1 E4 3 G4 2 G4 1 A4 2 A4 1 B4 2 B4 1 D5 1 C5 1 B4 1 A4 1 B4 1 A4 1 G4 2 F#4 1 E4 3 F#4 3 A4 6 G4 2 G4 1 G4 2 D4 1 G4 2 E4 1 G4 3 G4 2 G4 1 G4 2 D4 1 G4 2 E4 1 G4 3 G4 2 G4 1 A4 2 B4 1 C5 2 B4 1 A4 2 B4 1 G4 2 G4 1 G4 2 D4 1 G4 2 E4 1 G4 3')) };
 const SILENT = { name: 'Silent Night', q: .26, bl: 6, up: 0, once: true, n: parse('G4 3 A4 1 G4 2 E4 6 G4 3 A4 1 G4 2 E4 6'), b: bass('C3 C3 C3 C3') };
 /* เพลงหน้าหลัก แต่งขึ้นใหม่สำหรับเกมนี้: ป๊อปคริสต์มาสช้าๆ เปียโนนำ มีเบสกับกระดิ่ง  R = หยุด  หนึ่งห้อง = 8 หน่วย */
 const POP = { name: 'คืนนี้มีดาว', pop: true, q: .28,
@@ -661,7 +664,7 @@ function popBar(S, i, t) {
 }
 // ในเกมสุ่มเพลง ไม่ซ้ำจนกว่าจะครบทุกเพลง จำลำดับไว้ข้ามรอบ คนที่จบเร็วจะได้ฟังเพลงอื่นด้วย
 function nextSong() {
-  const all = [...SONGS, GLORIA, HARK]; let bag = store.get('bag', []).filter(i => all[i]); const last = store.get('lastSong', -1);
+  const all = [...SONGS, GLORIA, HARK, KINGS]; let bag = store.get('bag', []).filter(i => all[i]); const last = store.get('lastSong', -1);
   if (!bag.length) { bag = all.map((x, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === last) bag.push(bag.shift()); }
   const i = bag.shift(); store.set('bag', bag); store.set('lastSong', i); song(all[i]); if (mus) mus.rnd = true;
 }
@@ -673,9 +676,10 @@ setInterval(() => {
   if (mus.t < ac.currentTime - .5) { const d = ac.currentTime + .1 - mus.t; mus.t += d; mus.bt += d; }
   while (mus.t < end) {
     if (mus.i >= S.n.length) { if (S.once) { mus = null; return; } if (mus.rnd) { nextSong(); return; } mus.i = 0; }
-    const [m, l] = S.n[mus.i++]; if (S.pn) { piano(m, mus.t, l * S.q * 1.4, .34); piano(m - 12, mus.t, l * S.q * 1.2, .1); mus.t += l * S.q; continue; } tone(hz(m), mus.t, l * S.q * 1.25, 'triangle', .15, 0, mout); tone(hz(m + 12), mus.t, l * S.q * .8, 'sine', .035, 0, mout); mus.t += l * S.q;
+    const [m, l, hi] = S.n[mus.i++]; if (!m) { mus.t += l * S.q; continue; } if (hi) piano(m + 12, mus.t + .01, l * S.q * 1.2, .15); if (S.pn) { piano(m, mus.t, l * S.q * 1.4, .34); piano(m - 12, mus.t, l * S.q * 1.2, .1); mus.t += l * S.q; continue; } tone(hz(m), mus.t, l * S.q * 1.25, 'triangle', .15, 0, mout); tone(hz(m + 12), mus.t, l * S.q * .8, 'sine', .035, 0, mout); mus.t += l * S.q;
   }
-  while (mus.bt < end) {
+  while (S.lh && mus.bt < end) { S.lh[mus.bi++ % S.lh.length].forEach((m, k) => piano(m, mus.bt + k * S.q, S.q * (k ? 2.2 : 3.4), k ? .1 : .17)); mus.bt += 3 * S.q; }
+  while (S.b && mus.bt < end) {
     const b = S.b[mus.bi++ % S.b.length], u = S.q, bell = (at, m) => { tone(hz(m), mus.bt + at * u, u * 1.6, 'sine', .035, 0, mout); };
     tone(hz(b), mus.bt, u * 3, 'triangle', .17, 0, mout); bell(2, b + 19); bell(2, b + 24); if (S.bl === 6) { bell(4, b + 19); bell(4, b + 24); }
     mus.bt += S.bl * u;
