@@ -28,7 +28,7 @@ try:
   hp.wait_for_timeout(3500);hp.screenshot(path='/tmp/h2.png')
   hp.locator('#board li').nth(0).click();hp.wait_for_timeout(300);c0=hp.locator('#mem .b').count();hp.locator('#mem .b').nth(1).click();hp.locator('#mem .b').nth(1).click();hp.wait_for_timeout(1500);print('hide',c0,hp.locator('#mem .b').count());hp.click('#dmem button[value=x]')
   # หมดเวลา: บังคับจบกลางทาง
-  pg.click('#again');pg.wait_for_timeout(600);pg.evaluate("__bt.srv.round.end=Date.now()+__bt.srv.off+400");pg.wait_for_timeout(1800);print('timeup:',pg.inner_text('#fd'))
+  pg.click('#again');pg.wait_for_timeout(600);pg.evaluate("__bt.srv.round.end=Date.now()+__bt.srv.off+400");pg.wait_for_timeout(1800);print('timeup:',pg.evaluate('[__bt.mode,__bt.S.counting,__bt.S.cut]'));pg.evaluate("__bt.finish('hit')");pg.wait_for_timeout(1000)
   hp.click('#stop');hp.click('#stop');hp.wait_for_timeout(700);print('tm:',hp.inner_text('#tm'));hp.click('#champ');hp.wait_for_timeout(7600);hp.screenshot(path='/tmp/h3.png')
   hp.click('#wx');hp.click('#rev');hp.wait_for_timeout(300);print('rev:',hp.inner_text('#kc'));hp.click('#kn');hp.wait_for_timeout(600);hp.screenshot(path='/tmp/h4.png')
   pg.wait_for_timeout(1500);print('after:',pg.inner_text('#send'))

@@ -91,7 +91,9 @@ h1 span{display:block}
 .who span{display:block;font-size:14px;line-height:20px;color:#d6d2ff}
 .who .b2{height:44px;background:#4a45a6}
 .home .go{margin-top:0}
-.two.eq{grid-template-columns:repeat(3,1fr);gap:8px}.two.eq .b2{padding:0;font-size:15px}
+.two.eq{grid-template-columns:repeat(4,1fr);gap:7px}.two.eq .b2{padding:0;font-size:14.5px}
+#nx{margin:4px 0 0;font-size:14.5px;line-height:1.45;color:#ffe3a0;text-wrap:balance}
+#story{position:fixed;inset:0;background:rgba(12,11,46,.78);display:flex;padding:16px;z-index:4}#story header{background:#312d78;color:#fff6e0}#story header span:last-child{color:#ffd257}#story .in{text-align:left}#sc2{display:block;width:100%;aspect-ratio:32/15;border-radius:14px;margin-bottom:12px}#stt{font:400 23px/1.4 Chonburi,serif;margin:0 0 4px}#std{margin:0;font-size:17px;line-height:1.6}#srf{margin:6px 0 0;font-size:15px;color:#ffd257}#story footer{grid-template-columns:1fr;gap:10px}#std span,#stt span{white-space:nowrap}#snav{display:grid;grid-template-columns:1fr 1fr;gap:10px}#snav button:disabled{opacity:.35}#sgo:disabled{filter:saturate(.4) brightness(.8)}
 .dn{margin-bottom:74px}
 #menu.dressing h1{visibility:hidden}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#17154a;border-radius:14px;padding:4px}
@@ -180,7 +182,7 @@ body.angel #hud .r2{display:none}
  #quiz{left:auto;top:0}body:has(#quiz:not([hidden])) #hud{right:var(--pw)}body:has(#quiz:not([hidden])) :is(#btns,#set){display:none}
  #ban{top:104px;right:12%;left:12%}
  .home{height:auto;align-self:center;border-radius:26px;margin-right:24px;width:calc(var(--pw) - 24px);padding-bottom:18px}.home .st{position:static;width:auto;padding:0;margin:14px 0 0;height:auto}
- #dress,#how{justify-content:center}#opts{height:auto;flex:0 1 300px;min-height:0}.dn{margin-bottom:0;flex:none}
+ #dress,#how{justify-content:safe center}#opts{height:auto;flex:0 1 300px;min-height:0}.dn{margin-bottom:0;flex:none}
 }
 @media (orientation:landscape) and (max-height:560px){
  #gq .a,#gq .b{min-height:44px;padding:4px 14px;font-size:17px}#gq h2{font-size:17px;line-height:1.35}#gq .m{padding:8px 14px 6px}#gh{margin-top:3px;font-size:13px}#gt{margin-top:6px}
@@ -194,6 +196,8 @@ body.angel #hud .r2{display:none}
 }
 @media (orientation:landscape) and (max-height:380px){:root{--pw:56vw}#qo{grid-auto-flow:column;grid-auto-columns:1fr}#quiz h2{margin:4px 0 6px}#qo button{font-size:15px;line-height:1.3}#qr p{margin-top:6px;font-size:14px}#qr .go{height:40px;margin-top:6px}#quiz .w{line-height:20px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (orientation:landscape) and (max-height:500px){#story{padding:10px}#story .card{max-width:680px}#story .in{display:grid;grid-template-columns:minmax(0,46%) 1fr;grid-template-rows:auto auto 1fr;column-gap:16px;padding:12px 16px}#sc2{grid-row:1/4;margin:0;align-self:start}#sc2[hidden]~*{grid-column:1/-1}#stt{font-size:20px}#std{font-size:15px;line-height:1.5}#srf{font-size:14px;margin-top:3px}#story footer{grid-template-columns:auto 1fr;padding:9px 16px 12px}#snav[hidden]+#sgo{grid-column:1/-1}}
+#snav[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -222,7 +226,7 @@ body.angel #hud .r2{display:none}
     <div class="who" id="card" hidden><canvas width="150" height="150"></canvas><div><b></b><span></span></div><button class="b2" id="edit">เปลี่ยน</button></div>
     <div id="gsel" role="group" aria-label="เลือกเกม"><button data-g="angel"><b>ทูตสวรรค์</b><small></small></button><button data-g="camel"><b>ตามดาว (อูฐ)</b><small></small></button></div>
     <button class="go" id="play">เริ่มเล่น</button>
-    <div class="two eq"><button class="b2" id="rankb">อันดับ</button><button class="b2" id="dressb">แต่งตัวละคร</button><button class="b2" id="howb">วิธีเล่น</button></div>
+    <div class="two eq"><button class="b2" id="rankb">อันดับ</button><button class="b2" id="dressb">แต่งตัว</button><button class="b2" id="bookb">เรื่องราว</button><button class="b2" id="howb">วิธีเล่น</button></div>
     <p class="st"><span></span></p>
   </div>
   <div class="sheet" id="setup" hidden>
@@ -266,6 +270,7 @@ body.angel #hud .r2{display:none}
       <div id="why"></div>
       <div id="fs">0</div>
       <p id="vs"></p>
+      <p id="nx"></p>
       <div id="send" aria-live="polite" hidden></div>
       <div id="fd"></div>
       <div id="got"></div>
@@ -287,6 +292,13 @@ body.angel #hud .r2{display:none}
     <div class="in"><button id="rb" hidden>กลับไปดูทุกทีม</button><p id="rs"></p><ol id="rl"></ol><p id="rn"></p></div>
     <div id="rme" hidden></div>
     <footer><button class="go" id="rx">ปิด</button></footer>
+  </div>
+</div>
+<div id="story" role="dialog" aria-label="เหตุการณ์ในพระคัมภีร์" hidden>
+  <div class="card">
+    <header><span></span><span></span></header>
+    <div class="in"><canvas id="sc2"></canvas><h2 id="stt"></h2><p id="std"></p><p id="srf"></p></div>
+    <footer><div id="snav"><button class="b2" id="sprev">เรื่องก่อนหน้า</button><button class="b2" id="snext">เรื่องถัดไป</button></div><button class="go" id="sgo"></button></footer>
   </div>
 </div>
 <div id="pause" hidden><h2>พักก่อน</h2><button class="go" id="res" style="padding:0 40px">เล่นต่อ</button></div>
@@ -621,7 +633,7 @@ const SONGS = [
 const SILENT = { name: 'Silent Night', q: .26, bl: 6, up: 0, once: true, n: parse('G4 3 A4 1 G4 2 E4 6 G4 3 A4 1 G4 2 E4 6'), b: bass('C3 C3 C3 C3') };
 function song(S) { if (!ac) { mus = null; return; } const t = ac.currentTime + .12; mus = { S, i: 0, t, bi: 0, bt: t + S.up * S.q }; }
 setInterval(() => {
-  if (!mus || !ac || ac.state !== 'running' || mode === 'pause') return;
+  if (!mus || !ac || ac.state !== 'running' || mode === 'pause' || mode === 'story') return;
   const S = mus.S, end = ac.currentTime + .35;
   if (mus.t < ac.currentTime - .5) { const d = ac.currentTime + .1 - mus.t; mus.t += d; mus.bt += d; }
   while (mus.t < end) {
@@ -639,7 +651,7 @@ $('mute').onclick = () => { muted = !muted; store.set('mute', muted); audio(); i
 drawMute();
 
 /* ================= โลกของเกม ================= */
-const cv = $('c'), g = cv.getContext('2d');
+const cv = $('c'); let g = cv.getContext('2d');
 let mode = 'menu', gq = 0, gmS = 0, sheetH = 0, W = 0, H = 0, VW = 480, VH = 800, K = 1, GY = 500, CX = 100, CXB = 100;
 function size() {
   const r = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
@@ -1076,17 +1088,74 @@ function aDraw() {
   g.textAlign = 'center'; for (const p of S.pop) { g.globalAlpha = Math.min(1, p.l * 2); g.font = '600 ' + 23 * Math.max(1, 560 / H) + 'px Mitr,sans-serif'; g.lineWidth = 5; g.strokeStyle = 'rgba(25,15,60,.8)'; g.lineJoin = 'round'; const w = g.measureText(p.t).width / 2, x = Math.max(w + 8, Math.min(VW - w - 8, p.x)), y = GY - p.y - (1 - p.l) * 34; g.strokeText(p.t, x, y); g.fillStyle = p.c; g.fillText(p.t, x, y); } g.globalAlpha = 1;
 }
 
+/* ---------- เหตุการณ์ในพระคัมภีร์: คะแนนถึงเป้าแล้วเปิดเรื่องถัดไปที่ยังไม่เคยเห็น เก็บไว้อ่านย้อนหลังได้ ---------- */
+const ST = typeof STORIES === 'undefined' ? [] : STORIES;
+const goalAt = (n, a = isAngel()) => { const l = a ? [500, 1500, 3000, 5000, 7500] : [1000, 3000, 6000, 10000, 15000]; return n < l.length ? l[n] : l[l.length - 1] + (n - l.length + 1) * (a ? 2500 : 5000); };
+let got = Math.min(ST.length, store.get('story', 0)), sAt = 0, sBook = false, sLock = 0;
+function story() {
+  if (got >= ST.length || S.dead || S.quiz || S.arr || (S.a ? S.a.q : S.y > 2) || score() < goalAt(S.sn)) return;
+  S.sn++; sAt = got++; store.set('story', got); S.snew.push(ST[sAt].t); mode = 'story'; sBook = false; play('set'); $('ban').classList.remove('on'); storyDraw();
+  $('sgo').disabled = true; clearTimeout(sLock); sLock = setTimeout(() => $('sgo').disabled = false, 900); // กันแตะพลาดตอนกำลังเล่น
+}
+// ไม่ให้ชื่อคนและสถานที่โดนตัดกลางคำตอนขึ้นบรรทัดใหม่
+const NAMES = /(พระนางมารีย์|พระกุมาร|พระวิหาร|พระคัมภีร์|พระศาสนจักร|ทูตสวรรค์|เศคาริยาห์|เอลีซาเบธ|กาเบรียล|ยอห์น|โยเซฟ|เบธเลเฮม|นาซาเร็ธ|เยรูซาเล็ม|ออกัสตัส|คนเลี้ยงแกะ|รางหญ้า|สิเมโอน|โหราจารย์|เฮโรด|อียิปต์|พระเจ้า)/;
+function keepName(el, t) { el.replaceChildren(...t.split(NAMES).map((x, i) => { if (i % 2 === 0) return x; const e = document.createElement('span'); e.textContent = x; return e; })); }
+function storyDraw() {
+  const s = ST[sAt]; $('story').hidden = false; $('snav').hidden = !sBook; $('sgo').textContent = sBook ? 'ปิด' : 'เล่นต่อ'; $('sc2').hidden = !s;
+  $('story').querySelector('header').children[0].textContent = sBook ? 'เรื่องราวที่เปิดแล้ว' : 'เปิดเรื่องใหม่'; $('story').querySelector('header').children[1].textContent = s ? (sAt + 1) + ' จาก ' + ST.length : '0 จาก ' + ST.length;
+  keepName($('stt'), s ? s.t : 'ยังไม่ได้เปิดเรื่องไหน'); keepName($('std'), s ? s.d : 'เล่นให้ได้ ' + goalAt(0, true) + ' คะแนนในเกมทูตสวรรค์ หรือ ' + goalAt(0, false).toLocaleString('en-US') + ' คะแนนในเกมอูฐ เรื่องแรกจะเปิดให้อ่าน'); $('srf').textContent = s ? s.ref : '';
+  $('sprev').disabled = sAt <= 0; $('snext').disabled = sAt >= got - 1; if (s) scene($('sc2'), sAt);
+}
+$('sgo').onclick = () => { $('story').hidden = true; if (mode === 'story') { mode = 'pause'; pause(false); S.inv = Math.max(S.inv, .8); if (S.a) S.a.inv = Math.max(S.a.inv, 1); } };
+$('sprev').onclick = () => { sAt--; storyDraw(); }; $('snext').onclick = () => { sAt++; storyDraw(); };
+$('bookb').onclick = () => { sBook = true; $('sgo').disabled = false; sAt = got ? got - 1 : -1; if (sAt < 0) { $('snav').hidden = true; } storyDraw(); if (!got) $('snav').hidden = true; };
+// ภาพประกอบ วาดบนพื้นที่ 320 x 150 พื้นอยู่ที่ y = 132
+function scene(c, i) {
+  const keep = g; c.width = 640; c.height = 300; g = c.getContext('2d'); g.scale(2, 2);
+  const day = [2, 4, 6, 10, 13].includes(i), q = g.createLinearGradient(0, 0, 0, 132), F = 132;
+  q.addColorStop(0, day ? '#5a6fc0' : '#17154f'); q.addColorStop(1, day ? '#f3c79a' : '#6b3f7e'); g.fillStyle = q; g.fillRect(0, 0, 320, 150);
+  if (!day) { g.fillStyle = '#fff'; for (let k = 0; k < 34; k++) { g.globalAlpha = .3 + hash(k + 4) * .5; g.beginPath(); g.arc(hash(k) * 320, hash(k + 60) * 90, .5 + hash(k + 9) * .9, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  const tri = (a, b, w, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a - w, F); g.lineTo(a, b); g.lineTo(a + w, F); g.fill(); };
+  const hill = (x, y, w, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, F + 6, w, y, 0, Math.PI, 0); g.fill(); };
+  const house = (x, w, h, lit) => { g.fillStyle = day ? '#d9b189' : '#7d5a72'; g.fillRect(x, F - h, w, h); g.fillStyle = day ? '#c0946c' : '#654660'; g.fillRect(x - 3, F - h - 4, w + 6, 6); g.fillStyle = lit ? '#ffd98a' : '#5b3a4c'; g.beginPath(); g.arc(x + w / 2, F - 18, 7, Math.PI, 0); g.lineTo(x + w / 2 + 7, F); g.lineTo(x + w / 2 - 7, F); g.fill(); };
+  const temple = () => { g.fillStyle = day ? '#e8d3ac' : '#8a7391'; g.fillRect(14, 18, 292, 14); [22, 72, 232, 282].forEach(x => { g.fillStyle = day ? '#f3e4c4' : '#a78fae'; g.fillRect(x, 32, 16, 100); g.fillStyle = 'rgba(60,30,60,.18)'; g.fillRect(x + 11, 32, 5, 100); }); };
+  const mary = (x, k, s = .95) => person(x, F, s, '#eef0ff', '#3f74d8', '#f0c39c', k), jos = (x, k, s = 1) => person(x, F, s, '#7a5230', '#a87646', '#e2ab80', k), zac = x => person(x, F, 1, '#efe3c4', '#5a4b9a', '#dba57c'), eli = x => person(x, F, .95, '#b06a86', '#f2dcc0', '#e2b48e');
+  const shp = (x, k) => person(x, F, .95, '#8a5a30', '#d9b98a', '#d39a6c', k), baby = (x, y) => { glow(x + 2, y, 30, 'rgba(255,240,190,.9)'); g.fillStyle = '#fffdf5'; g.beginPath(); g.ellipse(x + 3, y, 12, 5, 0, 0, 7); g.fill(); g.fillStyle = '#f0c39c'; g.beginPath(); g.arc(x - 8, y - 2, 4.4, 0, 7); g.fill(); };
+  const crib = x => { g.strokeStyle = '#8a5a30'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 15, F); g.lineTo(x + 11, F - 18); g.moveTo(x + 15, F); g.lineTo(x - 11, F - 18); g.stroke(); g.fillStyle = '#eebc4c'; g.beginPath(); g.moveTo(x - 22, F - 24); g.lineTo(x + 22, F - 24); g.lineTo(x + 14, F - 11); g.lineTo(x - 14, F - 11); g.fill(); baby(x - 1, F - 26); };
+  const angel = (x, y, s = .82, flip) => { glow(x, y - 48, 62, 'rgba(255,240,190,.55)'); g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); drawAngel(g, { flap: .25, t: 1, team: 'solo', hero: ANGELS[0] }); g.restore(); };
+  const stable = () => { g.fillStyle = '#4a3350'; g.beginPath(); g.moveTo(50, F); g.lineTo(50, 62); g.lineTo(160, 22); g.lineTo(270, 62); g.lineTo(270, F); g.fill(); g.fillStyle = '#7a5230'; g.beginPath(); g.moveTo(40, 66); g.lineTo(160, 20); g.lineTo(280, 66); g.lineTo(280, 58); g.lineTo(160, 11); g.lineTo(40, 58); g.fill(); g.fillRect(50, 62, 7, 70); g.fillRect(263, 62, 7, 70); glow(160, 104, 82, 'rgba(255,205,110,.6)'); };
+  if ([2, 3, 6, 8, 12].includes(i)) { hill(70, 44, 120, day ? '#c98f78' : '#4b2f66'); hill(250, 58, 130, day ? '#b87b70' : '#3d2759'); }
+  if ([0, 10].includes(i)) temple();
+  g.fillStyle = [0, 10].includes(i) ? '#b99a7a' : '#d79a5e'; g.fillRect(0, F, 320, 18); g.fillStyle = 'rgba(255,240,200,.5)'; g.fillRect(0, F, 320, 2.5);
+  [() => { g.fillStyle = '#c9a15a'; g.fillRect(142, F - 34, 36, 34); g.fillStyle = '#e6c27a'; g.fillRect(138, F - 38, 44, 6); gift(g, 1, 160, F - 50, .9); zac(106); angel(214, F - 6, .8, true); },
+    () => { house(8, 60, 66, true); mary(118, true, 1.05); angel(212, F - 8, .85, true); },
+    () => { house(246, 62, 62); mary(136); eli(186); },
+    () => { glow(160, 84, 70, 'rgba(255,240,190,.5)'); mary(160, false, 1.2); },
+    () => { house(14, 70, 72); house(240, 66, 64); eli(134); baby(158, F - 30); zac(202); g.fillStyle = '#6a4424'; g.fillRect(216, F - 50, 30, 22); g.fillStyle = '#f7ead0'; g.fillRect(218.5, F - 47.5, 25, 17); g.fillStyle = '#4a2c1c'; g.font = '600 9px Mitr,sans-serif'; g.textAlign = 'center'; g.fillText('ยอห์น', 231, F - 35.5); },
+    () => { house(10, 66, 70, true); g.fillStyle = '#5a3a6a'; rr(96, F - 12, 78, 12, 5); g.save(); g.translate(166, F - 16); g.rotate(-Math.PI / 2); person(0, 0, .92, '#7a5230', '#a87646', '#e2ab80'); g.restore(); angel(236, F - 22, .8, true); },
+    () => { house(250, 26, 34); house(280, 30, 44); jos(168); mary(126); g.strokeStyle = '#6a4424'; g.lineWidth = 3; g.beginPath(); g.moveTo(190, F); g.lineTo(188, F - 62); g.stroke(); },
+    () => { stable(); mary(118, true); crib(160); jos(206); },
+    () => { shp(62); shp(104, true); sheep(150, F, .8, '#fdf8ea', '#4a3b48'); sheep(26, F, .7, '#efe6d4', '#4a3b48', 1); angel(236, 108, .85, true); },
+    () => { stable(); mary(132, true, .9); crib(166); jos(202, false, .95); shp(84, true); shp(240, true); sheep(284, F, .6, '#fdf8ea', '#4a3b48'); },
+    () => { mary(116); jos(150, false, 1); person(196, F, 1, '#d9d2c4', '#8a94b8', '#dba57c'); baby(190, F - 36); person(256, F, .85, '#8a6a8a', '#e8dcc8', '#dba57c'); },
+    () => { drawStar(g, 226, 30, 13, 1); house(200, 100, 84, true); mary(222, true, .95); baby(214, F - 26); [[40, '#7b3fa3', '#ffd257', 0], [86, '#1f8f8b', '#efe3c4', 1], [132, '#d8434e', '#ffd257', 2]].forEach(([x, r, v, t]) => { person(x, F, 1, r, v, ['#e2ab80', '#7a4a30', '#efc6a0'][t], t === 2); gift(g, t, x + 18, F - 36 + (t === 2 ? 8 : 0), .62); }); },
+    () => { tri(236, 70, 54, '#8a6a5a'); tri(286, 88, 38, '#75584e'); jos(150); mary(104); baby(100, F - 34); g.strokeStyle = '#6a4424'; g.lineWidth = 3; g.beginPath(); g.moveTo(172, F); g.lineTo(170, F - 62); g.stroke(); },
+    () => { house(12, 58, 60); house(76, 44, 46); house(262, 50, 56); jos(200); mary(150); person(176, F, .56, '#fff6e0', '#a87646', '#f0c39c'); }][i]();
+  g = keep;
+}
+
 /* ---------- วงรอบหลัก ---------- */
 let prev = 0, acc = 0; const DT = 1 / 120;
 function frame(ts) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (ts - prev) / 1000 || 0); prev = ts; if (mode === 'pause') return;
+  const dt = Math.min(.05, (ts - prev) / 1000 || 0); prev = ts; if (mode === 'story' && S.counting && shut()) closed();
+  if (mode === 'pause' || mode === 'story') return;
   tick(dt); S.a ? aDraw() : draw();
 }
 function tick(dt) {
   T += dt; zoom += ((mode === 'menu' && !$('dress').hidden ? Math.max(1, Math.min(1.7, (GY - 14) / 128)) : 1) - zoom) * Math.min(1, dt * 7); gyK += ((mode === 'menu' ? 0 : 1) - gyK) * Math.min(1, dt * 5);
   if (mode === 'menu') { S.d = (S.d + 170 * dt) % 6000; S.ph += dt * 7; }
-  else if (mode === 'run') { acc += dt; while (acc >= DT) { acc -= DT; S.a ? aStep(DT) : step(DT); if (mode !== 'run') break; } if (mode === 'run') hudFast(); }
+  else if (mode === 'run') { acc += dt; while (acc >= DT) { acc -= DT; S.a ? aStep(DT) : step(DT); if (mode !== 'run') break; } if (mode === 'run') { hudFast(); story(); } }
   else if (S.dead) S.a ? aStep(dt) : step(dt);
   fxStep(dt);
 }
@@ -1110,7 +1179,7 @@ function banner(a, b, ms = 2300) { $('ban').children[0].textContent = a; $('ban'
 function begin() {
   audio();
   const lv = !!live();
-  S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv; S.rn = lv ? srv.round.n : 0; S.cut = null;
+  S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv; S.rn = lv ? srv.round.n : 0; S.cut = null; S.sn = 0; S.snew = [];
   document.body.classList.toggle('angel', isAngel()); if (isAngel()) { S.a = aFresh(); S.mk = 3; }
   mode = 'run'; size(); acc = 0; lastSc = -1; $('gq').hidden = true; $('menu').hidden = $('over').hidden = $('quiz').hidden = true; $('hud').hidden = false; hud(); slots(); hudFast();
   song(SONGS[0]); if (S.a) { aGen(); banner('แตะเพื่อบิน', 'แตะถี่ๆ ลอดช่องให้ได้ ชนครั้งเดียวจบ', 6e5); } else { gen(); banner(STAGES[0].name, 'แตะกลางจอเพื่อกระโดด แตะซ้ำเพื่อกระโดดสองชั้น', 3200); }
@@ -1147,7 +1216,7 @@ function finish(why) {
   $('got').replaceChildren(...S.cnt.map((n, i) => { const d = document.createElement('div'); d.append(mini(i), String(n)); return d; }));
   $('log').replaceChildren(...S.log.map(l => { const li = document.createElement('li'); li.innerHTML = l.ok ? '<svg viewBox="0 0 24 24" stroke="#6fdc9f"><path d="M4 13l5 5L20 6"/></svg>' : '<svg viewBox="0 0 24 24" stroke="#ff9a8c"><path d="M5 5l14 14M19 5L5 19"/></svg>'; const b = document.createElement('b'); b.textContent = l.q.a; li.append(l.q.q, b, l.q.why + (l.q.ref ? ' (' + l.q.ref + ')' : '')); return li; }));
   $('vs').textContent = pts > best && best ? 'ทำลายสถิติเดิมของตัวเองที่ ' + best.toLocaleString('en-US') : best ? 'สถิติของคุณ ' + best.toLocaleString('en-US') : '';
-  $('send').hidden = true;
+  $('send').hidden = true; $('nx').textContent = (S.snew.length ? 'เปิดเรื่องใหม่: ' + S.snew.join(', ') + ' ' : '') + (got < ST.length ? 'เรื่องต่อไปเปิดเมื่อได้ ' + goalAt(S.snew.length ? 0 : S.sn).toLocaleString('en-US') + ' คะแนน' : 'เปิดครบทุกเรื่องแล้ว');
   if (srv.url) submit(pts, dist, Date.now());
   setTimeout(() => { if (mode === 'over') { $('over').hidden = false; $('hud').hidden = true; } }, S.a ? 650 : 900);
 }
@@ -1156,7 +1225,7 @@ function pause(on) {
   else if (!on && mode === 'pause') { audio(); $('pause').hidden = true; mode = 'run'; prev = performance.now(); if (S.a && !S.a.q && S.a.on) { S.a.on = false; S.a.inv = Math.max(S.a.inv, .6); banner('แตะเพื่อบินต่อ', '', 6e5); } }
 }
 cv.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'run') return; audio(); if (S.a) aTap(); else if (S.quiz) leave(); else jump(); });
-addEventListener('keydown', e => { if (e.repeat || e.target.tagName === 'INPUT') return; if (mode === 'run' && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); if (S.a) aTap(); else if (S.quiz) leave(); else jump(); } else if (mode === 'run' && S.quiz && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) answer(e.code === 'ArrowLeft' ? 0 : 1); else if (e.code === 'Escape') $('rank').hidden ? pause(mode === 'run') : $('rx').click(); });
+addEventListener('keydown', e => { if (e.repeat || e.target.tagName === 'INPUT') return; if (mode === 'run' && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); if (S.a) aTap(); else if (S.quiz) leave(); else jump(); } else if (mode === 'run' && S.quiz && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) answer(e.code === 'ArrowLeft' ? 0 : 1); else if (e.code === 'Escape') !$('story').hidden ? $('sgo').click() : $('rank').hidden ? pause(mode === 'run') : $('rx').click(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); else { poll(); flush(); } });
 document.addEventListener('gesturestart', e => e.preventDefault());
 $('pz').onclick = e => { e.currentTarget.blur(); pause(true); }; $('res').onclick = () => pause(false); $('mute').addEventListener('click', e => e.currentTarget.blur());
@@ -1215,8 +1284,8 @@ $('rb').onclick = () => { rankTeam = null; rankShow(); };
 $('rx').onclick = () => { $('rank').hidden = true; clearTimeout(rankT); };
 /* ---------- ข้อความตามเกม ---------- */
 const HOWTO = {
-  angel: [['บิน', 'แตะจอเพื่อกระพือปีก ปล่อยแล้วจะตกลง'], ['ชนครั้งเดียวจบ', 'ลอดช่องระหว่างเสา ยิ่งไกลช่องยิ่งแคบและเร็ว'], ['ประตูคำตอบ', 'อ่านคำถาม แล้วบินเข้าช่องที่ถูก เข้าผิดช่องก็จบ'], ['โล่', 'ตอบถูกได้โล่กันชน 1 ครั้ง และเก็บดาวได้ +50']],
-  camel: [['กระโดด', 'แตะจอหนึ่งครั้ง แตะซ้ำกลางอากาศเพื่อกระโดดสองชั้น'], ['ตอบคำถาม', 'ตอบถูกได้คะแนน ตอบผิดหรือไม่ทันเสีย 1 หัวใจ'], ['เก็บของขวัญ', 'ทองคำ กำยาน มดยอบ ครบชุดได้ +100'], ['หัวใจ 3 ดวง', 'ชนสิ่งกีดขวางเสียทีละดวง หมดแล้วจบรอบ']],
+  angel: [['บิน', 'แตะจอเพื่อกระพือปีก ปล่อยแล้วจะตกลง'], ['ชนครั้งเดียวจบ', 'ลอดช่องระหว่างเสา ยิ่งไกลช่องยิ่งแคบและเร็ว'], ['ประตูคำตอบ', 'อ่านคำถาม แล้วบินเข้าช่องที่ถูก เข้าผิดช่องก็จบ'], ['โล่', 'ตอบถูกได้โล่กันชน 1 ครั้ง และเก็บดาวได้ +50'], ['เรื่องราว', 'ได้ 500 คะแนนขึ้นไป เปิดเรื่องในพระคัมภีร์']],
+  camel: [['กระโดด', 'แตะจอหนึ่งครั้ง แตะซ้ำกลางอากาศเพื่อกระโดดสองชั้น'], ['ตอบคำถาม', 'ตอบถูกได้คะแนน ตอบผิดหรือไม่ทันเสีย 1 หัวใจ'], ['เก็บของขวัญ', 'ทองคำ กำยาน มดยอบ ครบชุดได้ +100'], ['หัวใจ 3 ดวง', 'ชนสิ่งกีดขวางเสียทีละดวง หมดแล้วจบรอบ'], ['เรื่องราว', 'ได้ 1,000 คะแนนขึ้นไป เปิดเรื่องในพระคัมภีร์']],
 };
 function titles() {
   const t = GAMES[RULE.game]; [...document.querySelector('#menu h1').children].forEach((e, i) => e.textContent = t[i]); document.title = t.join('');
