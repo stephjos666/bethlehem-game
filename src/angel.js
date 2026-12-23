@@ -20,15 +20,17 @@ function aGen() {
 const aC = o => o.amp ? o.c + Math.sin(T * 1.7 + o.ph) * o.amp : o.c;
 function aTap() {
   const a = S.a; if (S.dead) return;
-  if (a.q) { if (a.q.lock <= 0) aGo(true); return; }
+  if (a.q) { if (a.q.lock <= 0) { a.q.o.sp = aSp(a.q); aGo(true); } return; }
   a.on = true; a.vy = -A_UP; a.flap = 1; play('flap'); $('ban').classList.remove('on');
 }
 /* ---------- ประตูคำตอบ: เวลาหยุดให้อ่าน แล้วแตะเพื่อบินต่อ ---------- */
 function aAsk(o) {
   const q = draw1(), flip = Math.random() < .5, tot = Math.min(10, 3.4 + (q.q.length + q.a.length + q.b.length) * .055);
   o.asked = q; o.opt = flip ? [q.b, q.a] : [q.a, q.b]; S.a.q = { o, t: tot, tot, lock: 1.3 };
-  $('ga').textContent = o.opt[0]; $('gb').textContent = o.opt[1]; $('gq').querySelector('h2').textContent = q.q; $('gq').hidden = false; $('gh').classList.remove('on'); $('ban').classList.remove('on'); play('item', 0);
+  $('ga').textContent = o.opt[0]; $('gb').textContent = o.opt[1]; $('gq').querySelector('h2').textContent = q.q; $('gq').hidden = false; $('gh').classList.remove('on'); $('gh').textContent = 'อ่านคำถามก่อน'; $('ban').classList.remove('on'); play('item', 0);
 }
+// ยิ่งแตะบินต่อเร็ว คะแนนตอบถูกยิ่งมาก: 150 ถึง 450
+const aSp = q => 150 + Math.round(30 * Math.max(0, Math.min(1, q.t / (q.tot - 1.3)))) * 10;
 function aGo(tap) { const a = S.a; a.q = null; $('gq').hidden = true; a.vy = tap ? -A_UP * .8 : 0; a.on = true; a.flap = 1; if (tap) play('flap'); }
 function aHurt(why, low) {
   const a = S.a; if (a.inv > 0) { if (low) a.vy = -A_UP * 1.15; return false; }
@@ -42,7 +44,7 @@ function aStep(dt) {
   a.inv = Math.max(0, a.inv - dt);
   if (a.q) {
     a.q.lock -= dt; a.q.t -= dt; a.y += (398 + Math.sin(T * 4) * 5 - a.y) * Math.min(1, dt * 6); a.vy = 0; if (Math.sin(T * 7) > .96) a.flap = 1;
-    $('gt').firstChild.style.transform = 'scaleX(' + Math.max(0, a.q.t / a.q.tot) + ')'; if (a.q.lock <= 0) $('gh').classList.add('on'); if (a.q.t <= 0) aGo(false); return;
+    $('gt').firstChild.style.transform = 'scaleX(' + Math.max(0, a.q.t / a.q.tot) + ')'; if (a.q.lock <= 0) { $('gh').classList.add('on'); const h = 'แตะบินต่อตอนนี้ ตอบถูกได้ +' + aSp(a.q); if ($('gh').textContent !== h) $('gh').textContent = h; } if (a.q.t <= 0) aGo(false); return;
   }
   if (!a.on) { a.y += (380 + Math.sin(T * 3.4) * 8 - a.y) * Math.min(1, dt * 5); if (Math.sin(T * 6) > .95) a.flap = 1; return; }
   const v = aSpd(a.n); S.d += v * dt; a.vy = Math.min(620, a.vy + A_G * dt); a.y += a.vy * dt; aGen();
@@ -60,7 +62,7 @@ function aStep(dt) {
     }
     if (o.q && !o.judged && x0 + o.w * .45 < 0) {
       o.judged = true; const ok = o.opt[a.y < 398 ? 0 : 1] === o.asked.a; S.log.push({ q: o.asked, ok }); o.ok = ok;
-      if (ok) { S.streak++; const pts = 300 + Math.min(4, S.streak - 1) * 100; S.bonus += pts; const had = a.sh; a.sh = 1; play('set'); pop('ถูกต้อง +' + pts + (had ? '' : ' ได้โล่'), VW / 2, GY - 330, '#8be0ae'); for (let n = 0; n < 24; n++) puff(CX, GY - a.y, ['#ffd257', '#8be0ae', '#fff6d8'][n % 3], 220); }
+      if (ok) { S.streak++; const pts = (o.sp || 150) + Math.min(4, S.streak - 1) * 50; S.bonus += pts; const had = a.sh; a.sh = 1; play('set'); pop('ถูกต้อง +' + pts + (had ? '' : ' ได้โล่'), VW / 2, GY - 330, '#8be0ae'); for (let n = 0; n < 24; n++) puff(CX, GY - a.y, ['#ffd257', '#8be0ae', '#fff6d8'][n % 3], 220); }
       else { S.streak = 0; deck.again.push(o.asked.id); store.set('deck', deck); if (a.inv > 0) a.inv = 0; pop('ผิด คำตอบคือ ' + o.asked.a, VW / 2, GY - 330, '#ffab9f'); if (aHurt('quiz')) return; }
     }
     if (!o.done && x0 + o.w < -A_R) {
