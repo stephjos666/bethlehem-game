@@ -246,7 +246,7 @@ body.angel #hud .r2{display:none}
     <div class="two dn"><button class="b2" id="rand">สุ่ม</button><button class="go" id="dok">เสร็จแล้ว</button></div>
   </div>
   <div class="sheet" id="how" hidden>
-    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 24</small></h2>
+    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 25</small></h2>
     <ul id="hl"></ul>
     <button class="go dn" id="hok">เข้าใจแล้ว</button>
   </div>
@@ -1370,7 +1370,7 @@ function rankDraw(err, vw) {
   }
   const p = team ? l.filter(e => e.team === team.id) : l; if (team) { hd[0].textContent = team.name; $('rs').textContent = p.length ? 'คะแนนทีมรวม ' + TOP + ' คนแรก ได้ ' + p.slice(0, TOP).reduce((a, e) => a + e.score, 0).toLocaleString('en-US') : 'ทีมนี้ยังไม่มีคะแนน'; }
   let k = 0; const ranks = p.map((e, i) => k = i && p[i - 1].score === e.score ? k : i + 1), mine = p.findIndex(e => e.key.startsWith(dev + '|') && e.name === me.name);
-  rl.replaceChildren(...p.slice(0, 30).flatMap((e, i) => { const li = rankRow(document.createElement('li'), e, ranks[i]); if (i === mine) li.className = 'me'; if (!team || i !== TOP) return [li]; const c = document.createElement('li'); c.className = 'cut'; c.textContent = 'ตั้งแต่ตรงนี้ไม่ได้รวมในคะแนนทีม'; return [c, li]; }));
+  rl.replaceChildren(...p.flatMap((e, i) => { const li = rankRow(document.createElement('li'), e, ranks[i]); if (i === mine) li.className = 'me'; if (!team || i !== TOP) return [li]; const c = document.createElement('li'); c.className = 'cut'; c.textContent = 'ตั้งแต่ตรงนี้ไม่ได้รวมในคะแนนทีม'; return [c, li]; }));
   if (mine >= 5) { $('rme').hidden = false; rankRow($('rme'), p[mine], ranks[mine]); }
 }
 async function rankLoad() {
