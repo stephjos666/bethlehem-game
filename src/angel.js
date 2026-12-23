@@ -50,7 +50,7 @@ function aStep(dt) {
   const v = aSpd(a.n); S.d += v * dt; a.vy = Math.min(620, a.vy + A_G * dt); a.y += a.vy * dt; aGen();
   if (a.y < 24) { a.y = 24; a.vy = Math.max(0, a.vy); }
   if (a.y > A_GY - A_R) { a.y = A_GY - A_R; if (aHurt('hit', true)) return; }
-  const st = stageAt(S.d / 10 * S.mk); if (st > S.stage) { S.stage = st; song(SONGS[(st - 1) % 5]); banner(ASTAGE[st][0], ASTAGE[st][1]); }
+  const st = stageAt(S.d / 10 * S.mk); if (st > S.stage) { S.stage = st; banner(ASTAGE[st][0], ASTAGE[st][1]); }
   a.tr += dt; if (a.tr > .045) { a.tr = 0; trail(CX - 18, GY - a.y - 6); }
   for (const o of a.gates) {
     const x0 = o.x - S.d, near = x0 < A_R + 2 && x0 + o.w > -A_R - 2;
