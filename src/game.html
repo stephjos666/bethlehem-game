@@ -238,7 +238,7 @@ body.angel #hud .r2{display:none}
     <div class="two dn"><button class="b2" id="rand">สุ่ม</button><button class="go" id="dok">เสร็จแล้ว</button></div>
   </div>
   <div class="sheet" id="how" hidden>
-    <h2>วิธีเล่น</h2>
+    <h2>วิธีเล่น <small style="font:400 13px Mitr,sans-serif;color:#b9b4ec">เวอร์ชัน 20</small></h2>
     <ul id="hl"></ul>
     <button class="go dn" id="hok">เข้าใจแล้ว</button>
   </div>
@@ -783,8 +783,10 @@ const ST = typeof STORIES === 'undefined' ? [] : STORIES;
 const goalAt = (n, a = isAngel()) => { const l = a ? [500, 1500, 3000, 5000, 7500] : [1000, 3000, 6000, 10000, 15000]; return n < l.length ? l[n] : l[l.length - 1] + (n - l.length + 1) * (a ? 2500 : 5000); };
 let got = Math.min(ST.length, store.get('story', 0)), sAt = 0, sBook = false, sLock = 0;
 function story() {
-  if (got >= ST.length || S.dead || S.quiz || S.arr || (S.a ? S.a.q : S.y > 2) || score() < goalAt(S.sn)) return;
-  S.sn++; sAt = got++; store.set('story', got); S.snew.push(ST[sAt].t); mode = 'story'; sBook = false; play('set'); $('ban').classList.remove('on'); storyOpen();
+  if (!ST.length || S.dead || S.quiz || S.arr || (S.a ? S.a.q : S.y > 2) || score() < goalAt(S.sn)) return;
+  S.sn++;
+  if (got < ST.length) { sAt = got++; store.set('story', got); S.snew.push(ST[sAt].t); } else { sAt = store.get('again', 0) % ST.length; store.set('again', sAt + 1); } // ดูครบแล้ววนฉายใหม่ตั้งแต่ตอนแรก
+  mode = 'story'; sBook = false; play('set'); $('ban').classList.remove('on'); storyOpen();
   $('sgo').disabled = true; clearTimeout(sLock); sLock = setTimeout(() => $('sgo').disabled = false, 900); // กันแตะพลาดตอนกำลังเล่น
 }
 // ไม่ให้ชื่อคนและสถานที่โดนตัดกลางคำตอนขึ้นบรรทัดใหม่
@@ -881,7 +883,7 @@ function finish(why) {
   $('got').replaceChildren(...S.cnt.map((n, i) => { const d = document.createElement('div'); d.append(mini(i), String(n)); return d; }));
   $('log').replaceChildren(...S.log.map(l => { const li = document.createElement('li'); li.innerHTML = l.ok ? '<svg viewBox="0 0 24 24" stroke="#6fdc9f"><path d="M4 13l5 5L20 6"/></svg>' : '<svg viewBox="0 0 24 24" stroke="#ff9a8c"><path d="M5 5l14 14M19 5L5 19"/></svg>'; const b = document.createElement('b'); b.textContent = l.q.a; li.append(l.q.q, b, l.q.why + (l.q.ref ? ' (' + l.q.ref + ')' : '')); return li; }));
   $('vs').textContent = pts > best && best ? 'ทำลายสถิติเดิมของตัวเองที่ ' + best.toLocaleString('en-US') : best ? 'สถิติของคุณ ' + best.toLocaleString('en-US') : '';
-  $('send').hidden = true; $('nx').textContent = (S.snew.length ? 'เปิดเรื่องใหม่: ' + S.snew.join(', ') + ' ' : '') + (got < ST.length ? 'เรื่องต่อไปเปิดเมื่อได้ ' + goalAt(S.snew.length ? 0 : S.sn).toLocaleString('en-US') + ' คะแนน' : 'เปิดครบทุกเรื่องแล้ว');
+  $('send').hidden = true; $('nx').textContent = (S.snew.length ? 'เปิดเรื่องใหม่: ' + S.snew.join(', ') + ' ' : '') + (got < ST.length ? 'เรื่องต่อไปเปิดเมื่อได้ ' : 'ดูครบ ' + ST.length + ' ตอนแล้ว ฉายซ้ำเมื่อได้ ') + goalAt(S.snew.length ? 0 : got < ST.length ? S.sn : 0).toLocaleString('en-US') + ' คะแนน';
   if (srv.url) submit(pts, dist, Date.now());
   setTimeout(() => { if (mode === 'over') { $('over').hidden = false; $('hud').hidden = true; } }, S.a ? 650 : 900);
 }
