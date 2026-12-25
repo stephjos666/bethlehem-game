@@ -93,7 +93,6 @@ h1 span{display:block}
 .who .b2{height:44px;background:#4a45a6}
 .home .go{margin-top:0}
 .two.eq{grid-template-columns:repeat(4,1fr);gap:7px}.two.eq .b2{padding:0;font-size:14.5px}
-#nx{margin:4px 0 0;font-size:14.5px;line-height:1.45;color:#ffe3a0;text-wrap:balance}
 #story{position:fixed;inset:0;background:rgba(12,11,46,.78);display:flex;padding:16px;z-index:4}#story header{background:#312d78;color:#fff6e0;font-size:17px;line-height:1.35;min-height:50px;padding:8px 16px}#story header span:first-child{white-space:normal}#story header span:last-child{color:#ffd257}#story .in{padding:0 0 12px;text-align:center}#sc2{display:block;width:100%;aspect-ratio:16/9;background:#0c0b2e}#sbar{height:4px;background:#17154a}#sbar i{display:block;height:100%;background:#ffd257;transform-origin:left;transform:scaleX(0)}#std{margin:12px 16px 0;font-size:18.5px;font-weight:600;line-height:1.5;min-height:3em;display:block;text-wrap:balance}#srf{margin:4px 0 0;font-size:14px;color:#ffd257}#story footer{grid-template-columns:1fr;gap:10px}#std span{white-space:nowrap}#story footer .b2,#story footer .go{height:52px;font-size:17px}#story #snav .b2{font-size:15px;height:46px;padding:0 6px}#snav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}#snav button:disabled{opacity:.35}#sgo:disabled{filter:saturate(.4) brightness(.8)}
 .dn{margin-bottom:74px}
 #menu.dressing h1{visibility:hidden}
@@ -229,7 +228,7 @@ body.angel #hud .r2{display:none}
     <div class="who" id="card" hidden><canvas width="150" height="150"></canvas><div><b></b><span></span></div><button class="b2" id="edit">เปลี่ยน</button></div>
     <div id="gsel" role="group" aria-label="เลือกเกม"><button data-g="angel"><b>ทูตสวรรค์</b><small></small></button><button data-g="camel"><b>ตามดาว (อูฐ)</b><small></small></button></div>
     <button class="go" id="play">เริ่มเล่น</button>
-    <div class="two eq"><button class="b2" id="rankb">อันดับ</button><button class="b2" id="dressb">แต่งตัว</button><button class="b2" id="bookb">เรื่องราว</button><button class="b2" id="howb">วิธีเล่น</button></div>
+    <div class="two eq"><button class="b2" id="rankb">อันดับ</button><button class="b2" id="dressb">แต่งตัว</button><button class="b2" id="bookb">ดูละคร</button><button class="b2" id="howb">วิธีเล่น</button></div>
     <p class="st"><span></span></p>
   </div>
   <div class="sheet" id="setup" hidden>
@@ -273,7 +272,6 @@ body.angel #hud .r2{display:none}
       <div id="why"></div>
       <div id="fs">0</div>
       <p id="vs"></p>
-      <p id="nx"></p>
       <div id="send" aria-live="polite" hidden></div>
       <div id="fd"></div>
       <div id="got"></div>
@@ -297,7 +295,7 @@ body.angel #hud .r2{display:none}
     <footer><button class="go" id="rx">ปิด</button></footer>
   </div>
 </div>
-<div id="story" role="dialog" aria-label="เหตุการณ์ในพระคัมภีร์" hidden>
+<div id="story" role="dialog" aria-label="ละครคริสต์มาส" hidden>
   <div class="card">
     <header><span></span><span></span></header>
     <div class="in"><canvas id="sc2" role="img" aria-label="การ์ตูน"></canvas><div id="sbar"><i></i></div><p id="std" aria-live="polite"></p><p id="srf"></p></div>
@@ -1212,17 +1210,9 @@ function toon(c, i, u, t) {
   g.save(); EP[i](); g.restore(); g = keep;
 }
 
-/* ---------- เหตุการณ์ในพระคัมภีร์: คะแนนถึงเป้าแล้วเปิดเรื่องถัดไปที่ยังไม่เคยเห็น เก็บไว้อ่านย้อนหลังได้ ---------- */
+/* ---------- ละครคริสต์มาสทั้งเรื่อง ดูได้จากหน้าหลัก ฉายต่อกันทุกตอนเอง ไม่โผล่ระหว่างเล่น ---------- */
 const ST = typeof STORIES === 'undefined' ? [] : STORIES;
-const goalAt = (n, a = isAngel()) => { const l = a ? [500, 1500, 3000, 5000, 7500] : [1000, 3000, 6000, 10000, 15000]; return n < l.length ? l[n] : l[l.length - 1] + (n - l.length + 1) * (a ? 2500 : 5000); };
-let got = Math.min(ST.length, store.get('story', 0)), sAt = 0, sBook = false, sLock = 0;
-function story() {
-  if (!ST.length || S.dead || S.quiz || S.arr || (S.a ? S.a.q : S.y > 2) || score() < goalAt(S.sn)) return;
-  S.sn++;
-  if (got < ST.length) { sAt = got++; store.set('story', got); S.snew.push(ST[sAt].t); } else { sAt = store.get('again', 0) % ST.length; store.set('again', sAt + 1); } // ดูครบแล้ววนฉายใหม่ตั้งแต่ตอนแรก
-  mode = 'story'; sBook = false; play('set'); $('ban').classList.remove('on'); storyOpen();
-  $('sgo').disabled = true; clearTimeout(sLock); sLock = setTimeout(() => $('sgo').disabled = false, 900); // กันแตะพลาดตอนกำลังเล่น
-}
+let sAt = 0;
 // ไม่ให้ชื่อคนและสถานที่โดนตัดกลางคำตอนขึ้นบรรทัดใหม่
 const NAMES = /(พระนางมารีย์|พระเยซูเจ้า|พระกุมาร|พระมารดา|พระวิหาร|พระศาสนจักร|ทูตสวรรค์|เศคาริยาห์|เอลีซาเบธ|กาเบรียล|ยอห์น|โยเซฟ|เบธเลเฮม|นาซาเร็ธ|เยรูซาเล็ม|ออกัสตัส|คนเลี้ยงแกะ|รางหญ้า|สิเมโอน|โหราจารย์|กษัตริย์|เฮโรด|อียิปต์|พระเจ้า|สรรเสริญ|ประหลาดใจ)/;
 function keepName(el, t) { el.replaceChildren(...t.split(NAMES).map((x, i) => { if (i % 2 === 0) return x; const e = document.createElement('span'); e.textContent = x; return e; })); }
@@ -1230,33 +1220,32 @@ let sT = 0, sEnd = false, sCap = -1; // sT = เวลาที่ฉายไ�
 const sLen = s => s.c.map(x => 2.7 + x.length * .045);
 function storyOpen() {
   const s = ST[sAt], h = $('story').querySelector('header').children; $('story').hidden = false; sT = 0; sEnd = false; sCap = -1;
-  $('snav').hidden = !sBook || !s; $('sc2').hidden = $('sbar').hidden = !s; $('sgo').textContent = sBook ? 'ปิด' : 'ข้าม'; $('sgo').className = sBook ? 'go' : 'b2';
-  h[0].textContent = s ? s.t : 'เรื่องราว'; h[1].textContent = s ? (sAt + 1) + '/' + ST.length : '0/' + ST.length; $('srf').textContent = s ? s.ref : '';
-  if (!s) keepName($('std'), 'ยังไม่ได้เปิดเรื่องไหน เล่นให้ได้ ' + goalAt(0, true) + ' คะแนนในเกมทูตสวรรค์ หรือ ' + goalAt(0, false).toLocaleString('en-US') + ' คะแนนในเกมอูฐ การ์ตูนตอนแรกจะเปิดให้ดู');
-  $('sprev').disabled = sAt <= 0; $('snext').disabled = sAt >= got - 1; if (s) storyPlay(0);
+  h[0].textContent = s.t; h[1].textContent = (sAt + 1) + '/' + ST.length; $('srf').textContent = s.ref; $('sagain').textContent = 'ดูซ้ำ'; $('sgo').textContent = 'ปิด';
+  $('sprev').disabled = sAt <= 0; $('snext').disabled = sAt >= ST.length - 1; storyPlay(0);
 }
 function storyPlay(dt) {
   const s = ST[sAt]; if (!s) return; sT += dt; const L = sLen(s); let a = 0, n = 0; while (n < 2 && sT >= a + L[n]) a += L[n++];
   const u = Math.min(2.999, n + (sT - a) / L[n]), all = L[0] + L[1] + L[2];
   if (n !== sCap) { sCap = n; keepName($('std'), s.c[n]); }
-  if (sT >= all && !sEnd) { sEnd = true; if (!sBook) { $('sgo').textContent = 'เล่นต่อ'; $('sgo').className = 'go'; } }
+  if (sT >= all && !sEnd) { sEnd = true; if (sAt >= ST.length - 1) $('sagain').textContent = 'ดูตั้งแต่ต้น'; }
+  if (sEnd && sT >= all + 1.5 && sAt < ST.length - 1) { sAt++; return storyOpen(); } // จบตอนแล้วฉายตอนต่อไปเอง
   $('sbar').firstChild.style.transform = 'scaleX(' + Math.min(1, sT / all) + ')'; toon($('sc2'), sAt, u, sT);
 }
-$('sgo').onclick = () => { $('story').hidden = true; if (mode === 'story') { mode = 'pause'; pause(false); S.inv = Math.max(S.inv, .8); if (S.a) S.a.inv = Math.max(S.a.inv, 1); } };
-$('sprev').onclick = () => { sAt--; storyOpen(); }; $('snext').onclick = () => { sAt++; storyOpen(); }; $('sagain').onclick = () => storyOpen();
-$('bookb').onclick = () => { audio(); sBook = true; $('sgo').disabled = false; sAt = got ? got - 1 : -1; storyOpen(); };
+$('sgo').onclick = () => { $('story').hidden = true; };
+$('sprev').onclick = () => { sAt--; storyOpen(); }; $('snext').onclick = () => { sAt++; storyOpen(); }; $('sagain').onclick = () => { if (sEnd && sAt >= ST.length - 1) sAt = 0; storyOpen(); };
+$('bookb').hidden = !ST.length; $('bookb').onclick = () => { audio(); sAt = 0; storyOpen(); };
 /* ---------- วงรอบหลัก ---------- */
 let prev = 0, acc = 0; const DT = 1 / 120;
 function frame(ts) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (ts - prev) / 1000 || 0); prev = ts; if (!$('story').hidden) storyPlay(dt); if (mode === 'story' && S.counting && shut()) closed();
-  if (mode === 'pause' || mode === 'story') return;
+  const dt = Math.min(.05, (ts - prev) / 1000 || 0); prev = ts; if (!$('story').hidden) storyPlay(dt);
+  if (mode === 'pause') return;
   tick(dt); S.a ? aDraw() : draw();
 }
 function tick(dt) {
   T += dt; zoom += ((mode === 'menu' && !$('dress').hidden ? Math.max(1, Math.min(1.7, (GY - 14) / 128)) : 1) - zoom) * Math.min(1, dt * 7); gyK += ((mode === 'menu' ? 0 : 1) - gyK) * Math.min(1, dt * 5);
   if (mode === 'menu') { S.d = (S.d + 170 * dt) % 6000; S.ph += dt * 7; }
-  else if (mode === 'run') { acc += dt; while (acc >= DT) { acc -= DT; S.a ? aStep(DT) : step(DT); if (mode !== 'run') break; } if (mode === 'run') { hudFast(); story(); } }
+  else if (mode === 'run') { acc += dt; while (acc >= DT) { acc -= DT; S.a ? aStep(DT) : step(DT); if (mode !== 'run') break; } if (mode === 'run') hudFast(); }
   else if (S.dead) S.a ? aStep(dt) : step(dt);
   fxStep(dt);
 }
@@ -1280,7 +1269,7 @@ function banner(a, b, ms = 2300) { $('ban').children[0].textContent = a; $('ban'
 function begin() {
   audio();
   const lv = !!live();
-  S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv; S.rn = lv ? srv.round.n : 0; S.cut = null; S.sn = 0; S.snew = [];
+  S = fresh(srv.round && lv ? srv.round.n * 7919 + 12 : (Math.random() * 1e9) | 0); S.counting = lv; S.rn = lv ? srv.round.n : 0; S.cut = null;
   document.body.classList.toggle('angel', isAngel()); if (isAngel()) { S.a = aFresh(); S.mk = 3; }
   mode = 'run'; size(); acc = 0; lastSc = -1; $('gq').hidden = true; $('menu').hidden = $('over').hidden = $('quiz').hidden = true; $('hud').hidden = false; hud(); slots(); hudFast();
   nextSong(); if (S.a) { aGen(); banner('แตะเพื่อบิน', 'แตะถี่ๆ ลอดช่องให้ได้ ชนครั้งเดียวจบ', 6e5); } else { gen(); banner(STAGES[0].name, 'แตะกลางจอเพื่อกระโดด แตะซ้ำเพื่อกระโดดสองชั้น', 3200); }
@@ -1317,7 +1306,7 @@ function finish(why) {
   $('got').replaceChildren(...S.cnt.map((n, i) => { const d = document.createElement('div'); d.append(mini(i), String(n)); return d; }));
   $('log').replaceChildren(...S.log.map(l => { const li = document.createElement('li'); li.innerHTML = l.ok ? '<svg viewBox="0 0 24 24" stroke="#6fdc9f"><path d="M4 13l5 5L20 6"/></svg>' : '<svg viewBox="0 0 24 24" stroke="#ff9a8c"><path d="M5 5l14 14M19 5L5 19"/></svg>'; const b = document.createElement('b'); b.textContent = l.q.a; li.append(l.q.q, b, l.q.why + (l.q.ref ? ' (' + l.q.ref + ')' : '')); return li; }));
   $('vs').textContent = pts > best && best ? 'ทำลายสถิติเดิมของตัวเองที่ ' + best.toLocaleString('en-US') : best ? 'สถิติของคุณ ' + best.toLocaleString('en-US') : '';
-  $('send').hidden = true; $('nx').textContent = (S.snew.length ? 'เปิดเรื่องใหม่: ' + S.snew.join(', ') + ' ' : '') + (got < ST.length ? 'เรื่องต่อไปเปิดเมื่อได้ ' : 'ดูครบ ' + ST.length + ' ตอนแล้ว ฉายซ้ำเมื่อได้ ') + goalAt(S.snew.length ? 0 : got < ST.length ? S.sn : 0).toLocaleString('en-US') + ' คะแนน';
+  $('send').hidden = true;
   if (srv.url) submit(pts, dist, Date.now());
   setTimeout(() => { if (mode === 'over') { homeSong(); $('over').hidden = false; $('hud').hidden = true; } }, S.a ? 650 : 900);
 }
@@ -1385,8 +1374,8 @@ $('rb').onclick = () => { rankTeam = null; rankShow(); };
 $('rx').onclick = () => { $('rank').hidden = true; clearTimeout(rankT); };
 /* ---------- ข้อความตามเกม ---------- */
 const HOWTO = {
-  angel: [['บิน', 'แตะจอเพื่อกระพือปีก ปล่อยแล้วจะตกลง'], ['ชนครั้งเดียวจบ', 'ลอดช่องระหว่างเสา ยิ่งไกลช่องยิ่งแคบและเร็ว'], ['ประตูคำตอบ', 'บินเข้าช่องที่ถูก ยิ่งตอบเร็วยิ่งได้คะแนน ผิดก็จบ'], ['โล่', 'ตอบถูกได้โล่กันชน 1 ครั้ง และเก็บดาวได้ +50'], ['เรื่องราว', 'ได้ 500 คะแนนขึ้นไป ได้ดูการ์ตูนเรื่องในพระคัมภีร์']],
-  camel: [['กระโดด', 'แตะจอหนึ่งครั้ง แตะซ้ำกลางอากาศเพื่อกระโดดสองชั้น'], ['ตอบคำถาม', 'ยิ่งตอบเร็วยิ่งได้คะแนน ผิดหรือไม่ทันเสีย 1 หัวใจ'], ['เก็บของขวัญ', 'ทองคำ กำยาน มดยอบ ครบชุดได้ +100'], ['หัวใจ 3 ดวง', 'ชนสิ่งกีดขวางเสียทีละดวง หมดแล้วจบรอบ'], ['เรื่องราว', 'ได้ 1,000 คะแนนขึ้นไป ได้ดูการ์ตูนเรื่องในพระคัมภีร์']],
+  angel: [['บิน', 'แตะจอเพื่อกระพือปีก ปล่อยแล้วจะตกลง'], ['ชนครั้งเดียวจบ', 'ลอดช่องระหว่างเสา ยิ่งไกลช่องยิ่งแคบและเร็ว'], ['ประตูคำตอบ', 'บินเข้าช่องที่ถูก ยิ่งตอบเร็วยิ่งได้คะแนน ผิดก็จบ'], ['โล่', 'ตอบถูกได้โล่กันชน 1 ครั้ง และเก็บดาวได้ +50']],
+  camel: [['กระโดด', 'แตะจอหนึ่งครั้ง แตะซ้ำกลางอากาศเพื่อกระโดดสองชั้น'], ['ตอบคำถาม', 'ยิ่งตอบเร็วยิ่งได้คะแนน ผิดหรือไม่ทันเสีย 1 หัวใจ'], ['เก็บของขวัญ', 'ทองคำ กำยาน มดยอบ ครบชุดได้ +100'], ['หัวใจ 3 ดวง', 'ชนสิ่งกีดขวางเสียทีละดวง หมดแล้วจบรอบ']],
 };
 function titles() {
   const t = GAMES[RULE.game]; [...document.querySelector('#menu h1').children].forEach((e, i) => e.textContent = t[i]); document.title = t.join('');
