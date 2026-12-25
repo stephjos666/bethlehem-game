@@ -93,7 +93,7 @@ h1 span{display:block}
 .who .b2{height:44px;background:#4a45a6}
 .home .go{margin-top:0}
 .two.eq{grid-template-columns:repeat(4,1fr);gap:7px}.two.eq .b2{padding:0;font-size:14.5px}
-#story{position:fixed;inset:0;background:rgba(12,11,46,.78);display:flex;padding:16px;z-index:4}#story header{background:#312d78;color:#fff6e0;font-size:17px;line-height:1.35;min-height:50px;padding:8px 16px}#story header span:first-child{white-space:normal}#story header span:last-child{color:#ffd257}#story .in{padding:0 0 12px;text-align:center}#sc2{display:block;width:100%;aspect-ratio:16/9;background:#0c0b2e}#sbar{height:4px;background:#17154a}#sbar i{display:block;height:100%;background:#ffd257;transform-origin:left;transform:scaleX(0)}#std{margin:12px 16px 0;font-size:18.5px;font-weight:600;line-height:1.5;min-height:3em;display:block;text-wrap:balance}#srf{margin:4px 0 0;font-size:14px;color:#ffd257}#story footer{grid-template-columns:1fr;gap:10px}#std span{white-space:nowrap}#story footer .b2,#story footer .go{height:52px;font-size:17px}#story #snav .b2{font-size:15px;height:46px;padding:0 6px}#snav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}#snav button:disabled{opacity:.35}#sgo:disabled{filter:saturate(.4) brightness(.8)}
+#story{position:fixed;inset:0;background:rgba(12,11,46,.78);display:flex;padding:16px;z-index:4}#story header{background:#312d78;color:#fff6e0;font-size:17px;line-height:1.35;min-height:50px;padding:8px 16px}#story header span span{white-space:nowrap}#story header>span:first-child{white-space:normal}#story header>span:last-child{color:#ffd257;white-space:nowrap;font-variant-numeric:tabular-nums}#story .in{padding:0 0 12px;text-align:center}#sc2{display:block;width:100%;aspect-ratio:16/9;background:#0c0b2e}#sbar{height:4px;background:#17154a}#sbar i{display:block;height:100%;background:#ffd257;transform-origin:left;transform:scaleX(0)}#std{margin:12px 16px 0;font-size:18.5px;font-weight:600;line-height:1.5;min-height:3em;display:block;text-wrap:balance}#srf{margin:4px 0 0;font-size:14px;color:#ffd257}#story footer{grid-template-columns:1fr;gap:10px}#std span{white-space:nowrap}#story footer .b2,#story footer .go{height:52px;font-size:17px}#story #snav .b2{font-size:15px;height:46px;padding:0 6px}#snav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}#snav button:disabled{opacity:.35}#sgo:disabled{filter:saturate(.4) brightness(.8)}
 .dn{margin-bottom:74px}
 #menu.dressing h1{visibility:hidden}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#17154a;border-radius:14px;padding:4px}
@@ -299,7 +299,7 @@ body.angel #hud .r2{display:none}
   <div class="card">
     <header><span></span><span></span></header>
     <div class="in"><canvas id="sc2" role="img" aria-label="การ์ตูน"></canvas><div id="sbar"><i></i></div><p id="std" aria-live="polite"></p><p id="srf"></p></div>
-    <footer><div id="snav"><button class="b2" id="sprev">ตอนก่อน</button><button class="b2" id="sagain">ดูซ้ำ</button><button class="b2" id="snext">ตอนต่อไป</button></div><button class="go" id="sgo"></button></footer>
+    <footer><div id="snav"><button class="b2" id="sprev">ตอนก่อน</button><button class="b2" id="sagain">หยุดไว้</button><button class="b2" id="snext">ตอนต่อไป</button></div><button class="go" id="sgo"></button></footer>
   </div>
 </div>
 <div id="pause" hidden><h2>พักก่อน</h2><button class="mbtn" aria-label="เปิดหรือปิดเพลง"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span></span></button>
@@ -1218,22 +1218,32 @@ const NAMES = /(พระนางมารีย์|พระเยซูเจ
 function keepName(el, t) { el.replaceChildren(...t.split(NAMES).map((x, i) => { if (i % 2 === 0) return x; const e = document.createElement('span'); e.textContent = x; return e; })); }
 let sT = 0, sEnd = false, sCap = -1; // sT = เวลาที่ฉายไปแล้ว
 const sLen = s => s.c.map(x => 2.7 + x.length * .045);
-function storyOpen() {
-  const s = ST[sAt], h = $('story').querySelector('header').children; $('story').hidden = false; sT = 0; sEnd = false; sCap = -1;
-  h[0].textContent = s.t; h[1].textContent = (sAt + 1) + '/' + ST.length; $('srf').textContent = s.ref; $('sagain').textContent = 'ดูซ้ำ'; $('sgo').textContent = 'ปิด';
-  $('sprev').disabled = sAt <= 0; $('snext').disabled = sAt >= ST.length - 1; storyPlay(0);
+// ฉายทุกตอนต่อกันเป็นเรื่องเดียว: ภาพตอนเก่าค่อยๆ ละลายเป็นตอนใหม่ เวลาและแถบด้านล่างนับทั้งเรื่อง
+const sSum = s => sLen(s).reduce((a, b) => a + b, 0), S0 = ST.map((s, i) => ST.slice(0, i).reduce((a, x) => a + sSum(x), 0)), SALL = ST.reduce((a, x) => a + sSum(x), 0);
+const sOld = document.createElement('canvas'), sClock = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+let sFade = 0, sHold = false, sLock = null;
+async function sWake(on) { try { if (on && !sLock) { const l = await navigator.wakeLock.request('screen'); if ($('story').hidden || sHold || sEnd || sLock) l.release(); else { sLock = l; l.onrelease = () => { if (sLock === l) sLock = null; }; } } else if (!on && sLock) { const l = sLock; sLock = null; l.release(); } } catch (e) {} } // กันจอดับระหว่างดู
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('story').hidden && !sHold && !sEnd) sWake(true); });
+function sBtn() { $('sagain').textContent = sEnd ? 'ดูตั้งแต่ต้น' : sHold ? 'เล่นต่อ' : 'หยุดไว้'; $('sprev').disabled = sAt <= 0; $('snext').disabled = sAt >= ST.length - 1; }
+function sGo(i, over = 0) { // over = เวลาที่เลยมาจากตอนก่อน
+  const c = $('sc2'); if (!$('story').hidden && c.width === 640) { sOld.width = 640; sOld.height = 360; sOld.getContext('2d').drawImage(c, 0, 0); sFade = 1; } else sFade = 0;
+  sAt = i; sT = over; sEnd = false; sCap = -1; keepName($('story').querySelector('header').firstElementChild, ST[i].t); $('srf').textContent = ST[i].ref; sBtn(); storyPlay(0);
 }
+function storyOpen() { $('story').hidden = true; sHold = false; $('sgo').textContent = 'ปิด'; sGo(0); $('story').hidden = false; sWake(true); }
 function storyPlay(dt) {
-  const s = ST[sAt]; if (!s) return; sT += dt; const L = sLen(s); let a = 0, n = 0; while (n < 2 && sT >= a + L[n]) a += L[n++];
-  const u = Math.min(2.999, n + (sT - a) / L[n]), all = L[0] + L[1] + L[2];
+  const s = ST[sAt]; if (!s) return; if (sHold) dt = 0; sT += dt; sFade = Math.max(0, sFade - dt / .9);
+  const L = sLen(s), all = L[0] + L[1] + L[2], last = sAt >= ST.length - 1; if (sT >= all && !last) return sGo(sAt + 1, sT - all);
+  let a = 0, n = 0; while (n < 2 && sT >= a + L[n]) a += L[n++];
   if (n !== sCap) { sCap = n; keepName($('std'), s.c[n]); }
-  if (sT >= all && !sEnd) { sEnd = true; if (sAt >= ST.length - 1) $('sagain').textContent = 'ดูตั้งแต่ต้น'; }
-  if (sEnd && sT >= all + 1.5 && sAt < ST.length - 1) { sAt++; return storyOpen(); } // จบตอนแล้วฉายตอนต่อไปเอง
-  $('sbar').firstChild.style.transform = 'scaleX(' + Math.min(1, sT / all) + ')'; toon($('sc2'), sAt, u, sT);
+  if (sT >= all && !sEnd) { sEnd = true; sBtn(); sWake(false); }
+  const now = S0[sAt] + Math.min(all, sT), c = $('sc2'), h = $('story').querySelector('header').lastElementChild, m = sClock(now) + ' / ' + sClock(SALL); if (h.textContent !== m) h.textContent = m;
+  $('sbar').firstChild.style.transform = 'scaleX(' + now / SALL + ')'; toon(c, sAt, Math.min(2.999, n + (sT - a) / L[n]), sT);
+  if (sFade > 0) { const q = c.getContext('2d'); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = ease(sFade); q.drawImage(sOld, 0, 0); q.restore(); }
 }
-$('sgo').onclick = () => { $('story').hidden = true; };
-$('sprev').onclick = () => { sAt--; storyOpen(); }; $('snext').onclick = () => { sAt++; storyOpen(); }; $('sagain').onclick = () => { if (sEnd && sAt >= ST.length - 1) sAt = 0; storyOpen(); };
-$('bookb').hidden = !ST.length; $('bookb').onclick = () => { audio(); sAt = 0; storyOpen(); };
+$('sgo').onclick = () => { $('story').hidden = true; sWake(false); };
+$('sprev').onclick = () => { sHold = false; sGo(sAt - 1); sWake(true); }; $('snext').onclick = () => { sHold = false; sGo(sAt + 1); sWake(true); };
+$('sagain').onclick = () => { if (sEnd) { sHold = false; sGo(0); } else { sHold = !sHold; sBtn(); } sWake(!sHold); };
+$('bookb').hidden = !ST.length; $('bookb').onclick = () => { audio(); storyOpen(); };
 /* ---------- วงรอบหลัก ---------- */
 let prev = 0, acc = 0; const DT = 1 / 120;
 function frame(ts) {
