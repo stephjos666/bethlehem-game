@@ -2,9 +2,10 @@
   "name": "game",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node tests/ci/prepare.js --write",
+    "pretest": "node tests/ci/prepare.js",
+    "test": "node --test tests/ci/questions.test.js tests/ci/scores.test.js tests/ci/play.test.js"
   },
   "keywords": [],
   "author": "",
@@ -13,5 +14,9 @@
     "@fontsource/chonburi": "^5.3.1",
     "@fontsource/mitr": "^5.3.1",
     "qrcode-generator": "^2.0.4"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.63.0"
   }
 }
