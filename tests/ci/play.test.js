@@ -9,7 +9,7 @@ async function open(path, o) {
   const c = await b.newContext(o);
   // กันไว้ไม่ให้เทสต์ส่งอะไรออกนอกเครื่อง โดยเฉพาะ Google Sheet จริงใน SCORE_ID
   await c.route(u => u.hostname !== 'localhost', r => r.abort());
-  const p = await c.newPage(); p.setDefaultTimeout(15000);
+  const p = await c.newPage(); p.setDefaultTimeout(8000);
   p.on('pageerror', e => errors.push(path + ' ' + e)); await p.goto(s.url + path); return p;
 }
 const phone = (o = {}) => open('/?s=' + s.api, { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, ...o });
@@ -35,6 +35,44 @@ test('เล่นทั้งสองเกมแล้วคะแนนข�
     await h.click(`#tabs button >> nth=${game === 'angel' ? 0 : 1}`);
     await has(h, '#board li', e[0].score.toLocaleString('en-US'));
   }
+});
+
+async function hostReady() {
+  for (const g of ['angel', 'camel']) await s.host({ a: 'reset', g });
+  await s.host({ a: 'conf', mode: 'team', names: ['ก', 'ข'], game: 'both' });
+  const h = await open('/host.html', { viewport: { width: 1366, height: 768 } });
+  await h.fill('#u2', s.api); await h.fill('#u3', s.PIN); await h.click('#save');
+  await h.waitForFunction(() => !document.getElementById('dset').open); return h;
+}
+// กดติดกันในจังหวะเดียว ก่อนเซิร์ฟเวอร์ตอบคำสั่งแรก
+const quick = h => h.evaluate(async () => { document.querySelector('[data-m=solo]').click(); await new Promise(r => setTimeout(r, 50)); document.getElementById('start').click(); });
+
+test('พิธีกรเลือกแข่งเดี่ยวแล้วกดเปิดทันที ได้รอบแบบเดี่ยวและจอขึ้นกระดาน', async () => {
+  const h = await hostReady(); await quick(h);
+  await h.waitForFunction(() => document.body.dataset.v === 'live');
+  const { boards } = await s.board('angel');
+  assert.deepEqual([boards.angel.mode, boards.camel.mode], ['solo', 'solo']);
+  await h.context().close();
+});
+
+test('กดเปิดซ้ำสองครั้ง ไม่เปิดรอบซ้อน', async () => {
+  const h = await hostReady();
+  await h.evaluate(() => { document.getElementById('start').click(); document.getElementById('start').click(); });
+  await h.waitForFunction(() => document.body.dataset.v === 'live'); await h.waitForTimeout(1000);
+  const { boards } = await s.board('angel');
+  assert.deepEqual([boards.angel.k, boards.camel.k], [1, 1]); assert.equal(Math.abs(boards.camel.n - boards.angel.n), 1);
+  await h.context().close();
+});
+
+test('ถ้าเปลี่ยนแบบการแข่งไม่สำเร็จ จะไม่เปิดรอบด้วยแบบเดิม', async () => {
+  const h = await hostReady(); let sent = 0;
+  await h.route(s.api, async r => { if (r.request().method() !== 'POST') return r.continue(); sent++;
+    if (JSON.parse(r.request().postData()).a !== 'conf') return r.continue();
+    await new Promise(ok => setTimeout(ok, 400)); return r.abort(); // เน็ตหลุดหลังรออยู่พักหนึ่ง
+  });
+  await quick(h); await has(h, '#msg', 'ส่งคำสั่งไม่สำเร็จ'); await h.waitForTimeout(600);
+  assert.equal(sent, 1); assert.deepEqual((await s.board('angel')).boards, {});
+  await h.context().close();
 });
 
 test('แตะจอแล้วอูฐกระโดด', async () => {
