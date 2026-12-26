@@ -2704,7 +2704,7 @@ const set = (k, v) => { try { localStorage.setItem('bth_' + k, JSON.stringify(v)
 const here = /^https?:/.test(location.protocol) ? location.href.split(/[?#]/)[0].replace(/host(\.html)?$/, '') : '';
 const baked = typeof SCORE_ID === 'undefined' || !SCORE_ID ? '' : 'https://script.google.com/macros/s/' + SCORE_ID + '/exec';
 const cfg = get('cfg', { game: here, api: baked, pin: '' });
-let stat = {}, round = null, entries = [], off = 0, manual = get('manual', []), local = get('local', null), okNet = true, busy = false;
+let stat = {}, round = null, entries = [], off = 0, manual = get('manual', []), local = get('local', null), okNet = true, busy = 0;
 if (!cfg.api) { round = local; setRule(get('rule', null)); }
 const now = () => Date.now() + (cfg.api ? off : 0);
 const fmt = n => Number(n).toLocaleString('en-US');
@@ -2756,11 +2756,14 @@ async function poll() {
   if (cfg.api && !busy) { const v = ver; try { const j = await call(); if (v === ver && j.ok) take(j); if (!okNet) msg(''); okNet = true; } catch (e) { okNet = false; msg('ติดต่อ Google Sheet ไม่ได้ กำลังลองใหม่ (คะแนนบนจอเป็นของล่าสุด)'); } }
   setTimeout(poll, 3000);
 }
-async function admin(body) {
-  ver++; busy = true; msg('กำลังส่งคำสั่ง');
+/* คำสั่งพิธีกรทำทีละคำสั่งตามลำดับที่กด fn ได้ผลของคำสั่งก่อนหน้า (false = ไม่สำเร็จ) */
+let lastCmd = Promise.resolve();
+const turn = fn => { busy++; return lastCmd = lastCmd.then(fn).finally(() => busy--); };
+const admin = body => turn(() => send(body));
+async function send(body) {
+  ver++; msg('กำลังส่งคำสั่ง');
   try { const j = await call({ g: peek || undefined, ...body, pin: cfg.pin }); if (!j.ok) throw j.error; take(j); msg(''); return true; }
   catch (e) { msg(e === 'pin' ? 'รหัสพิธีกรไม่ถูกต้อง แก้ได้ที่ตั้งค่า' : 'ส่งคำสั่งไม่สำเร็จ ลองกดใหม่อีกครั้ง'); return false; }
-  finally { busy = false; }
 }
 
 /* ---------- อันดับ ---------- */
@@ -2840,14 +2843,14 @@ function clock() {
 setInterval(clock, 200);
 
 /* ---------- ปุ่ม ---------- */
-$('start').onclick = async () => {
-  beep(660, .1); const m = Number($('mins').value);
-  if (cfg.api) {
+$('start').onclick = () => {
+  beep(660, .1); const m = Number($('mins').value), wait = busy;
+  if (cfg.api) return turn(async ok => {
+    if (isLive() || (wait && ok === false)) return ok; // กดซ้ำ หรือคำสั่งที่รออยู่ไม่สำเร็จ เช่น เปลี่ยนโหมดไม่ได้
     const l = view === 'home' ? todo() : [RULE.game]; if (!l.length) return see(pickG === 'both' ? 'angel' : pickG);
     const game = l.length > 1 ? 'both' : l[0], o = [peek, atHome]; peek = l[0]; atHome = false;
-    if (!await admin({ a: 'start', keep: view === 'home' ? 1 : 0, g: l[0], mins: m, game, mode: RULE.mode, names: RULE.names })) { [peek, atHome] = o; }
-    return;
-  }
+    if (!await send({ a: 'start', keep: view === 'home' ? 1 : 0, g: l[0], mins: m, game, mode: RULE.mode, names: RULE.names })) { [peek, atHome] = o; return false; }
+  });
   const s = Date.now() + 5000; const n = get('ln', 0) + 1; set('ln', n); round = local = { n, k: local ? (local.k || local.n) + 1 : 1, start: s, end: m ? s + m * 60000 : null }; set('local', local); render();
 };
 $('res').onclick = () => { if (cfg.api) return admin({ a: 'resume', g: RULE.game }); round.end = null; set('local', round); render(); };
